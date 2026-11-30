@@ -8,6 +8,8 @@
 <link rel="manifest" href="assets/manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <style>
+@font-face{font-family:'Noto Sans Bengali'; src:url('lib/NotoSansBengali-Regular.ttf') format('truetype'); font-weight:400; font-style:normal;}
+@font-face{font-family:'Noto Sans Bengali'; src:url('lib/NotoSansBengali-Bold.ttf') format('truetype'); font-weight:700; font-style:normal;}
 :root{
   --red:#c62828; --red-dark:#8e1414; --bg:#ffffff; --card:#ffffff;
   --text:#191919; --muted:#6b6b6b; --line:#e4e4e4; --soft:#f6f6f6;
@@ -22,19 +24,25 @@ body{
 }
 header{
   position:sticky; top:0; z-index:60; background:#fff;
-  border-bottom:1px solid var(--line); padding:10px 14px;
+  border-bottom:1px solid var(--line);
+  /* 22px breathing room PLUS the device status-bar inset, so the whole
+     header row always sits clearly below the status bar and every
+     control stays inside the tappable area. */
+  padding:calc(22px + env(safe-area-inset-top, 0px)) 14px 12px;
 }
 .header-row{display:flex; align-items:center; gap:11px;}
 .logo-img{width:44px; height:44px; border-radius:11px; flex:0 0 auto; box-shadow:0 2px 7px rgba(198,40,40,.35);}
 .header-titles{flex:1; min-width:0;}
-#appName{font-size:20px; font-weight:800; line-height:1.2; color:var(--red-dark);}
+#appName{font-size:25px; font-weight:800; line-height:1.15; color:var(--red-dark); white-space:nowrap;}
 .header-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .dots-btn{
   background:var(--soft); border:1px solid var(--line); color:var(--text);
-  width:40px; height:40px; border-radius:50%; font-size:20px; cursor:pointer; flex:0 0 auto; line-height:1;
+  width:48px; height:48px; border-radius:50%; cursor:pointer; flex:0 0 auto; line-height:1;
+  display:flex; align-items:center; justify-content:center; padding:0;
 }
+.dots-btn svg{width:26px; height:26px;}
 .menu-pop{
-  position:absolute; top:60px; right:12px; background:#fff; border:1px solid var(--line);
+  position:absolute; top:calc(92px + env(safe-area-inset-top, 0px)); right:12px; background:#fff; border:1px solid var(--line);
   border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.18); min-width:210px; z-index:80; overflow:hidden;
 }
 .menu-pop a, .menu-pop button{
@@ -185,6 +193,36 @@ input[type=range]{width:100%; accent-color:var(--red);}
 .dyn-row{display:flex; gap:8px; margin-bottom:8px;}
 .dyn-row input{flex:1;}
 .dyn-row .mini-btn{height:44px; width:40px;}
+/* ---------- PDF reader ---------- */
+body.reading{padding-bottom:0;}
+body.reading header, body.reading nav.bottombar{display:none;}
+.reader-head{display:flex; align-items:center; gap:10px; padding:calc(14px + env(safe-area-inset-top, 0px)) 0 10px;}
+.reader-title{flex:1; min-width:0; font-weight:800; font-size:16.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.reader-share{
+  background:var(--tile); color:#fff; border:none; border-radius:10px; padding:9px 16px;
+  font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; flex:0 0 auto;
+}
+.reader-controls{display:flex; align-items:center; gap:8px; padding-bottom:10px;}
+.reader-controls input[type=number]{width:60px; padding:8px 6px; text-align:center; font-size:15px;}
+.reader-controls .mini-btn{width:38px; height:38px; font-size:18px;}
+#rdPageLabel{font-weight:700; color:var(--muted); font-size:14px; white-space:nowrap;}
+#rdZoomLabel{font-weight:700; font-size:13.5px; min-width:44px; text-align:center;}
+.reader-spacer{flex:1;}
+#readerScroll{
+  overflow:auto; height:calc(100dvh - 158px); background:#e9e9e9; border-radius:12px;
+  padding:10px 6px; touch-action:pan-x pan-y; -webkit-overflow-scrolling:touch;
+}
+#readerPages{position:relative;}
+.reader-page{margin:0 auto 10px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.18); position:relative; overflow:hidden;}
+.reader-page canvas{display:block;}
+.reader-page .rp-num{
+  position:absolute; right:6px; bottom:4px; background:rgba(0,0,0,.55); color:#fff;
+  font-size:11px; padding:1px 7px; border-radius:99px; z-index:2;
+}
+.reader-page .rp-loading{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:var(--muted); font-size:13px;
+}
 </style>
 </head>
 <body>
@@ -195,7 +233,7 @@ input[type=range]{width:100%; accent-color:var(--red);}
       <div id="appName">Amar PDF</div>
       <div class="header-sub">All-in-one PDF tools &middot; works offline</div>
     </div>
-    <button class="dots-btn" id="dotsBtn" aria-label="Menu">&#8942;</button>
+    <button class="dots-btn" id="dotsBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/></svg></button>
   </div>
   <div class="menu-pop" id="menuPop" style="display:none;">
     <a href="https://github.com/Kholil-143/Amar-PDF/releases/latest" target="_blank" rel="noopener">&#8635;&nbsp; Update</a>
@@ -228,7 +266,7 @@ input[type=range]{width:100%; accent-color:var(--red);}
       <div id="allFilesList"></div>
     </div>
     <button class="btn secondary" id="clearHistoryBtn" type="button">Clear History</button>
-    <p class="note">This list remembers the files you made with Amar PDF. Tap a file to share it (files you saved to your device can be shared from here).</p>
+    <p class="note">This list remembers the files you made with Amar PDF. Tap a PDF to read it in the built-in reader; tap any other file to share it.</p>
   </section>
 
   <!-- INVOICE -->
@@ -289,6 +327,26 @@ input[type=range]{width:100%; accent-color:var(--red);}
       <h2 id="toolTitle">Tool</h2>
     </div>
     <div id="toolBody"></div>
+  </section>
+
+  <!-- READER -->
+  <section class="view" id="view-reader">
+    <div class="reader-head">
+      <button class="back-btn" id="readerBack" type="button" aria-label="Close reader">&#8592;</button>
+      <div class="reader-title" id="readerTitle">Document</div>
+      <button class="reader-share" id="readerShare" type="button">Share</button>
+    </div>
+    <div class="reader-controls">
+      <button class="mini-btn" id="rdPrevPage" type="button" aria-label="Previous page">&#8592;</button>
+      <input type="number" id="rdPageInput" min="1" value="1" aria-label="Page number">
+      <span id="rdPageLabel">of 1</span>
+      <button class="mini-btn" id="rdNextPage" type="button" aria-label="Next page">&#8594;</button>
+      <span class="reader-spacer"></span>
+      <button class="mini-btn" id="rdZoomOut" type="button" aria-label="Zoom out">&#8722;</button>
+      <span id="rdZoomLabel">100%</span>
+      <button class="mini-btn" id="rdZoomIn" type="button" aria-label="Zoom in">+</button>
+    </div>
+    <div id="readerScroll"><div id="readerPages"></div></div>
   </section>
 </main>
 
@@ -408,7 +466,9 @@ function renderFileLists(){
   var rows = document.querySelectorAll('.file-row');
   for (var i = 0; i < rows.length; i++) {
     rows[i].addEventListener('click', function(){
-      shareStoredFile(this.getAttribute('data-path'), this.getAttribute('data-name'));
+      var p = this.getAttribute('data-path'), n = this.getAttribute('data-name');
+      if (/\.pdf$/i.test(n || '')) openStoredPdf(p, n);
+      else shareStoredFile(p, n);
     });
   }
 }
@@ -420,6 +480,25 @@ function shareStoredFile(path, name){
     return window.Capacitor.nativePromise('Share', 'share', { title: name, text: name, url: r.uri });
   }).then(function(){ setBusy(false); }, function(){
     setBusy(false); toast('Could not share. The file is saved in Documents/Amar PDF.');
+  });
+}
+function base64ToBytes(b64){
+  var bin = atob(String(b64 || ''));
+  var out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+/* Open a stored PDF (Recent / All Files entry) in the built-in reader. */
+function openStoredPdf(path, name){
+  if (!path) { toast('This entry has no saved file to open. New files are auto-saved to Documents/Amar PDF.'); return; }
+  if (!isNative()) { toast('Opening files works inside the installed Android app.'); return; }
+  setBusy(true, 'Opening PDF...');
+  window.Capacitor.nativePromise('Filesystem', 'readFile', { path: path, directory: 'DOCUMENTS' }).then(function(r){
+    setBusy(false);
+    openReader(base64ToBytes(r.data), name, path);
+  }).catch(function(){
+    setBusy(false);
+    toast('Could not open this file. It may have been moved or deleted.');
   });
 }
 
@@ -483,11 +562,17 @@ function resultCard(item, savedPath){
   var card = document.createElement('div');
   card.className = 'result-card';
   var loc = savedPath ? ('Saved to: Documents/' + savedPath) : 'Downloaded to your device';
+  var isPdf = /\.pdf$/i.test(item.name || '');
   card.innerHTML = '<div class="result-name">' + esc(item.name) + '</div>' +
     '<div class="result-meta">' + fmtSize(item.bytes.length) + ' &middot; ' + esc(loc) + '</div>' +
-    '<div class="btnrow"><button class="btn small dark" type="button">Share</button></div>';
-  card.querySelector('button').addEventListener('click', function(){
+    '<div class="btnrow">' + (isPdf ? '<button class="btn small" type="button" data-act="open">Open</button>' : '') +
+    '<button class="btn small dark" type="button" data-act="share">Share</button></div>';
+  card.querySelector('[data-act="share"]').addEventListener('click', function(){
     shareBytes(item.name, item.bytes, item.mime);
+  });
+  var openBtn = card.querySelector('[data-act="open"]');
+  if (openBtn) openBtn.addEventListener('click', function(){
+    openReader(item.bytes, item.name, savedPath);
   });
   return card;
 }
@@ -589,9 +674,125 @@ function allPageIndexes(count){
   return out;
 }
 
-/* ---------- shared text layout (A4, paginated) ---------- */
+/* ---------- universal text engine (A4, paginated) ----------
+   The owner requires: whatever text the user types, in ANY language, must
+   come out correctly in the PDF. pdf-lib's built-in fonts have no Bengali /
+   Arabic / CJK glyphs at all, and embedded-font shaping through fontkit was
+   TESTED and breaks common Bengali conjuncts (ন্দ, ক্ট render split).
+   So: pure-ASCII text is drawn as real PDF text with Helvetica, and ANY
+   line containing non-ASCII characters is rendered by the WebView canvas —
+   the platform text engine shapes Bengali conjuncts, Arabic joining/RTL and
+   CJK correctly — and placed into the PDF as a crisp image. Mixed lines go
+   through canvas as one line, so no script is ever lost. */
 var A4 = { w: 595.28, h: 841.89 };
-function wrapLines(text, font, size, maxWidth){
+var UNI_FONT_STACK = '"Noto Sans Bengali","Noto Sans Arabic","Noto Sans CJK SC","Noto Sans",sans-serif';
+var UNI_SCALE = 4; /* supersampling for crisp line images */
+var uniFontPromise = null;
+function ensureTextFonts(){
+  if (uniFontPromise) return uniFontPromise;
+  uniFontPromise = new Promise(function(resolve){
+    var done = false;
+    function finish(){ if (!done) { done = true; resolve(); } }
+    try {
+      if (document.fonts && document.fonts.load) {
+        Promise.all([
+          document.fonts.load('400 20px "Noto Sans Bengali"'),
+          document.fonts.load('700 20px "Noto Sans Bengali"')
+        ]).then(finish, finish);
+        setTimeout(finish, 1500);
+      } else finish();
+    } catch (e) { finish(); }
+  });
+  return uniFontPromise;
+}
+function textNeedsImage(s){
+  return /[^\x00-\x7F]/.test(String(s == null ? '' : s));
+}
+var uniMeasureCtx = null;
+function uniWidth(text, size, bold){
+  if (!uniMeasureCtx) uniMeasureCtx = document.createElement('canvas').getContext('2d');
+  uniMeasureCtx.font = (bold ? '700 ' : '400 ') + (size * UNI_SCALE) + 'px ' + UNI_FONT_STACK;
+  return uniMeasureCtx.measureText(String(text)).width / UNI_SCALE;
+}
+function rgbCss(color){
+  function ch(v){ return Math.max(0, Math.min(255, Math.round((v || 0) * 255))); }
+  return 'rgb(' + ch(color.red) + ',' + ch(color.green) + ',' + ch(color.blue) + ')';
+}
+/* Render one line to a transparent canvas. Returns geometry in PDF points;
+   basePt = distance from the image top to the text baseline. */
+function renderLineImage(text, size, bold, color){
+  var wPt = uniWidth(text, size, bold);
+  var ascent = size * 1.3, descent = size * 0.6;
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(wPt * UNI_SCALE) + 4);
+  c.height = Math.max(1, Math.ceil((ascent + descent) * UNI_SCALE));
+  var ctx = c.getContext('2d');
+  ctx.font = (bold ? '700 ' : '400 ') + (size * UNI_SCALE) + 'px ' + UNI_FONT_STACK;
+  ctx.fillStyle = rgbCss(color);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(String(text), 2, ascent * UNI_SCALE);
+  return { canvas: c, wPt: c.width / UNI_SCALE, hPt: c.height / UNI_SCALE, basePt: ascent };
+}
+/* A "pen" queues text for one document and draws it all on flush():
+   ASCII via the embedded Helvetica fonts, everything else as line images. */
+function makeTextPen(doc, helFont, helBoldFont){
+  var cache = {};
+  var jobs = [];
+  function key(text, size, bold, color){
+    return (bold ? 'b' : 'r') + '|' + size + '|' + rgbCss(color) + '|' + text;
+  }
+  var pen = {
+    width: function(text, size, bold){
+      text = String(text == null ? '' : text);
+      if (textNeedsImage(text)) return uniWidth(text, size, bold);
+      return (bold ? helBoldFont : helFont).widthOfTextAtSize(safeText(text), size);
+    },
+    queue: function(page, text, opts){
+      jobs.push({ page: page, text: String(text == null ? '' : text), opts: opts });
+    },
+    flush: function(){
+      var embeds = Promise.resolve();
+      var seen = {};
+      jobs.forEach(function(j){
+        if (!textNeedsImage(j.text)) return;
+        var k = key(j.text, j.opts.size, j.opts.bold, j.opts.color);
+        if (seen[k]) return;
+        seen[k] = 1;
+        embeds = embeds.then(function(){
+          var r = renderLineImage(j.text, j.opts.size, j.opts.bold, j.opts.color);
+          return canvasToBytes(r.canvas, 'image/png').then(function(png){
+            return doc.embedPng(cleanU8(png)).then(function(img){
+              cache[k] = { img: img, wPt: r.wPt, hPt: r.hPt, basePt: r.basePt };
+            });
+          });
+        });
+      });
+      return embeds.then(function(){
+        jobs.forEach(function(j){
+          var o = j.opts;
+          if (!textNeedsImage(j.text)) {
+            var d = { x: o.x, y: o.y, size: o.size, font: o.bold ? helBoldFont : helFont, color: o.color };
+            if (o.opacity != null) d.opacity = o.opacity;
+            if (o.rotate) d.rotate = o.rotate;
+            j.page.drawText(safeText(j.text), d);
+          } else {
+            var e = cache[key(j.text, o.size, o.bold, o.color)];
+            if (!e) return;
+            var im = { x: o.x, y: o.y - (e.hPt - e.basePt), width: e.wPt, height: e.hPt };
+            if (o.opacity != null) im.opacity = o.opacity;
+            if (o.rotate) im.rotate = o.rotate;
+            j.page.drawImage(e.img, im);
+          }
+        });
+        jobs = [];
+      });
+    }
+  };
+  return pen;
+}
+/* Wrap one string to lines of at most maxWidth points. widthOf(str) measures
+   at the target size (pen.width bound by the caller). */
+function wrapLines(text, widthOf, maxWidth){
   var lines = [];
   String(text || '').split('\n').forEach(function(para){
     var words = para.split(/\s+/).filter(function(w){ return w.length; });
@@ -599,11 +800,11 @@ function wrapLines(text, font, size, maxWidth){
     var cur = '';
     words.forEach(function(w){
       var trial = cur ? cur + ' ' + w : w;
-      if (font.widthOfTextAtSize(trial, size) <= maxWidth) { cur = trial; return; }
+      if (widthOf(trial) <= maxWidth) { cur = trial; return; }
       if (cur) lines.push(cur);
-      while (font.widthOfTextAtSize(w, size) > maxWidth && w.length > 1) {
+      while (widthOf(w) > maxWidth && w.length > 1) {
         var cut = w.length - 1;
-        while (cut > 1 && font.widthOfTextAtSize(w.slice(0, cut), size) > maxWidth) cut--;
+        while (cut > 1 && widthOf(w.slice(0, cut)) > maxWidth) cut--;
         lines.push(w.slice(0, cut));
         w = w.slice(cut);
       }
@@ -615,12 +816,14 @@ function wrapLines(text, font, size, maxWidth){
 }
 function textToPdfBytes(opts){
   /* opts: {title, body, fontSize, bg (rgb|null), textColor (rgb), titleSize} */
-  return PDFLib.PDFDocument.create().then(function(doc){
+  return ensureTextFonts().then(function(){
+    return PDFLib.PDFDocument.create();
+  }).then(function(doc){
     return Promise.all([
       doc.embedFont(PDFLib.StandardFonts.Helvetica),
       doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
     ]).then(function(fonts){
-      var font = fonts[0], bold = fonts[1];
+      var pen = makeTextPen(doc, fonts[0], fonts[1]);
       var size = opts.fontSize || 12;
       var margin = 54, maxW = A4.w - margin * 2;
       var lineH = size * 1.45;
@@ -633,19 +836,19 @@ function textToPdfBytes(opts){
       newPage();
       if (opts.title) {
         var tSize = opts.titleSize || 22;
-        wrapLines(safeText(opts.title), bold, tSize, maxW).forEach(function(line){
+        wrapLines(opts.title, function(s){ return pen.width(s, tSize, true); }, maxW).forEach(function(line){
           if (y - tSize < margin) newPage();
-          page.drawText(line, { x: margin, y: y - tSize, size: tSize, font: bold, color: opts.textColor });
+          if (line) pen.queue(page, line, { x: margin, y: y - tSize, size: tSize, bold: true, color: opts.textColor });
           y -= tSize * 1.35;
         });
         y -= 8;
       }
-      wrapLines(safeText(opts.body || ''), font, size, maxW).forEach(function(line){
+      wrapLines(opts.body || '', function(s){ return pen.width(s, size, false); }, maxW).forEach(function(line){
         if (y - lineH < margin) newPage();
-        if (line) page.drawText(line, { x: margin, y: y - size, size: size, font: font, color: opts.textColor });
+        if (line) pen.queue(page, line, { x: margin, y: y - size, size: size, bold: false, color: opts.textColor });
         y -= lineH;
       });
-      return doc.save();
+      return pen.flush().then(function(){ return doc.save(); });
     });
   });
 }
@@ -769,9 +972,14 @@ function renderWebPage(url){
 </script>
 <script>
 /* ================= navigation, menu, registry ================= */
-var VIEWS = ['home', 'convert', 'files', 'invoice', 'tool'];
+var VIEWS = ['home', 'convert', 'files', 'invoice', 'tool', 'reader'];
 var currentTab = 'home';
+var activeView = 'home';
+/* In-app navigation stack: every tool / reader opened pushes one entry and
+   Back pops exactly one screen. Only the Home root exits (double-press). */
+var navStack = [];
 function showView(name){
+  activeView = name;
   VIEWS.forEach(function(v){
     $('view-' + v).className = 'view' + (v === name ? ' active' : '');
   });
@@ -782,6 +990,8 @@ function showView(name){
   window.scrollTo(0, 0);
 }
 function showTab(tab){
+  if (document.body.classList.contains('reading')) leaveReader();
+  navStack = [];
   currentTab = tab;
   showView(tab);
 }
@@ -795,9 +1005,51 @@ function openTool(id){
   var card = document.createElement('div');
   card.className = 'card';
   body.appendChild(card);
+  navStack.push({ kind: 'tool' });
   showView('tool');
   try { TOOL_UI[id](card); }
   catch (e) { card.innerHTML = '<div class="warnbox">This tool could not be opened: ' + esc(e.message || e) + '</div>'; }
+}
+var lastHomeBack = 0;
+function goBack(){
+  if ($('modalRoot').innerHTML) { $('modalRoot').innerHTML = ''; return; }
+  var m = $('menuPop');
+  if (m.style.display !== 'none') { m.style.display = 'none'; return; }
+  var top = navStack[navStack.length - 1];
+  if (top && top.kind === 'reader') {
+    navStack.pop();
+    leaveReader();
+    showView(RD.returnView || 'home');
+    return;
+  }
+  if (top && top.kind === 'tool') {
+    navStack.pop();
+    showTab(currentTab);
+    return;
+  }
+  if (currentTab !== 'home') { showTab('home'); return; }
+  var now = Date.now();
+  if (now - lastHomeBack < 2000) {
+    if (isNative()) {
+      window.Capacitor.nativePromise('App', 'exitApp', {}).catch(function(){});
+    }
+  } else {
+    lastHomeBack = now;
+    toast('Press back again to exit');
+  }
+}
+/* Hardware back button + resume hook via the Capacitor App plugin
+   (nativeCallback ONLY — same bridge discipline as the rest of the app). */
+function initNativeNav(){
+  if (!isNative() || typeof window.Capacitor.nativeCallback !== 'function') return;
+  window.Capacitor.nativePromise('App', 'getInfo', {}).then(function(){
+    window.Capacitor.nativeCallback('App', 'addListener', { eventName: 'backButton' }, function(){
+      goBack();
+    });
+    window.Capacitor.nativeCallback('App', 'addListener', { eventName: 'resume' }, function(){
+      checkPendingPdf();
+    });
+  }).catch(function(){});
 }
 
 /* ---------- glyphs (white line icons on black tiles) ---------- */
@@ -967,6 +1219,155 @@ function openFeedback(){
   root.querySelector('.modal-bg').addEventListener('click', function(e){ if (e.target === this) root.innerHTML = ''; });
 }
 
+/* ---------- PDF reader (pdf.js, continuous scroll) ---------- */
+var RD = {
+  pdf: null, bytes: null, name: '', path: '', count: 0, page: 1, zoom: 1,
+  returnView: 'home', sizes: {}, rendered: {}, observer: null, pinch: null
+};
+function readerPageLabel(){
+  $('rdPageLabel').textContent = 'of ' + RD.count;
+  $('rdZoomLabel').textContent = Math.round(RD.zoom * 100) + '%';
+  var inp = $('rdPageInput');
+  inp.max = RD.count;
+  if (document.activeElement !== inp) inp.value = RD.page;
+}
+function readerFitWidth(){
+  return Math.max(200, $('readerScroll').clientWidth - 12);
+}
+function openReader(bytes, name, savedPath){
+  RD.bytes = cleanU8(bytes);
+  RD.name = name || 'Document.pdf';
+  RD.path = savedPath || '';
+  RD.returnView = activeView;
+  RD.zoom = 1; RD.page = 1; RD.rendered = {}; RD.sizes = {};
+  $('readerTitle').textContent = RD.name;
+  setBusy(true, 'Opening PDF...');
+  openPdfJs(RD.bytes).then(function(pdf){
+    RD.pdf = pdf;
+    RD.count = pdf.numPages;
+    return pdf.getPage(1);
+  }).then(function(first){
+    var vp = first.getViewport({ scale: 1 });
+    RD.sizes[1] = { w: vp.width, h: vp.height };
+    navStack.push({ kind: 'reader' });
+    document.body.classList.add('reading');
+    showView('reader');
+    buildReaderPages();
+    setBusy(false);
+    readerPageLabel();
+  }).catch(function(){
+    setBusy(false);
+    toast('Could not open this PDF.');
+  });
+}
+function leaveReader(){
+  document.body.classList.remove('reading');
+  if (RD.observer) { RD.observer.disconnect(); RD.observer = null; }
+  if (RD.pdf) { try { RD.pdf.destroy(); } catch (e) {} RD.pdf = null; }
+  RD.rendered = {};
+  $('readerPages').innerHTML = '';
+}
+function buildReaderPages(){
+  var wrap = $('readerPages');
+  wrap.innerHTML = '';
+  RD.rendered = {};
+  if (RD.observer) { RD.observer.disconnect(); RD.observer = null; }
+  var w = Math.floor(readerFitWidth() * RD.zoom);
+  for (var i = 1; i <= RD.count; i++) {
+    var holder = document.createElement('div');
+    holder.className = 'reader-page';
+    holder.setAttribute('data-page', i);
+    var sz = RD.sizes[i] || RD.sizes[1] || { w: 595, h: 842 };
+    holder.style.width = w + 'px';
+    holder.style.height = Math.floor(w * sz.h / sz.w) + 'px';
+    holder.innerHTML = '<span class="rp-loading">Page ' + i + '</span>' +
+      '<span class="rp-num">' + i + ' / ' + RD.count + '</span>';
+    wrap.appendChild(holder);
+  }
+  if ('IntersectionObserver' in window) {
+    RD.observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) renderReaderPage(parseInt(en.target.getAttribute('data-page'), 10));
+      });
+    }, { root: $('readerScroll'), rootMargin: '700px 0px' });
+    var holders = wrap.querySelectorAll('.reader-page');
+    for (var j = 0; j < holders.length; j++) RD.observer.observe(holders[j]);
+  } else {
+    /* Very old WebViews without IntersectionObserver: render everything. */
+    for (var k = 1; k <= RD.count; k++) renderReaderPage(k);
+  }
+}
+function renderReaderPage(n){
+  if (!RD.pdf || RD.rendered[n]) return;
+  RD.rendered[n] = true;
+  RD.pdf.getPage(n).then(function(page){
+    var base = page.getViewport({ scale: 1 });
+    RD.sizes[n] = { w: base.width, h: base.height };
+    var viewport = page.getViewport({ scale: (readerFitWidth() / base.width) * RD.zoom });
+    var holder = $('readerPages').querySelector('[data-page="' + n + '"]');
+    if (!holder) return;
+    holder.style.width = Math.floor(viewport.width) + 'px';
+    holder.style.height = Math.floor(viewport.height) + 'px';
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var loading = holder.querySelector('.rp-loading');
+    if (loading) loading.remove();
+    holder.insertBefore(canvas, holder.firstChild);
+    return page.render({ canvasContext: ctx, viewport: viewport }).promise;
+  }).catch(function(){ RD.rendered[n] = false; });
+}
+function goToReaderPage(n){
+  n = Math.max(1, Math.min(RD.count, n || 1));
+  RD.page = n;
+  readerPageLabel();
+  var holder = $('readerPages').querySelector('[data-page="' + n + '"]');
+  if (holder) holder.scrollIntoView({ block: 'start' });
+}
+function setReaderZoom(z){
+  RD.zoom = Math.max(0.5, Math.min(3.5, z));
+  var keep = RD.page;
+  buildReaderPages();
+  RD.page = keep;
+  readerPageLabel();
+  goToReaderPage(keep);
+}
+function readerOnScroll(){
+  var sc = $('readerScroll');
+  var rect = sc.getBoundingClientRect();
+  var midY = rect.top + rect.height / 2;
+  var holders = $('readerPages').children;
+  var best = RD.page, bestDist = Infinity;
+  for (var i = 0; i < holders.length; i++) {
+    var r = holders[i].getBoundingClientRect();
+    var d = Math.abs(r.top + r.height / 2 - midY);
+    if (d < bestDist) { bestDist = d; best = i + 1; }
+  }
+  if (best !== RD.page) { RD.page = best; readerPageLabel(); }
+}
+/* A PDF handed over by Android ("Open with Amar PDF"): MainActivity copies
+   it into the app cache and leaves amar-pdf-pending.txt naming the copy. */
+function checkPendingPdf(){
+  if (!isNative() || activeView === 'reader') return;
+  window.Capacitor.nativePromise('Filesystem', 'readFile', {
+    path: 'amar-pdf-pending.txt', directory: 'CACHE', encoding: 'utf8'
+  }).then(function(r){
+    var fname = String(r.data || '').trim();
+    if (!fname) return;
+    return window.Capacitor.nativePromise('Filesystem', 'readFile', {
+      path: fname, directory: 'CACHE'
+    }).then(function(fr){
+      var bytes = base64ToBytes(fr.data);
+      window.Capacitor.nativePromise('Filesystem', 'deleteFile', { path: 'amar-pdf-pending.txt', directory: 'CACHE' }).catch(function(){});
+      window.Capacitor.nativePromise('Filesystem', 'deleteFile', { path: fname, directory: 'CACHE' }).catch(function(){});
+      openReader(bytes, 'Opened PDF', '');
+    });
+  }).catch(function(){});
+}
+
 /* ---------- invoice ---------- */
 function invAddItem(desc, qty, price){
   var row = document.createElement('div');
@@ -984,7 +1385,12 @@ function money(n, cur){
 }
 function makeInvoice(){
   var biz = $('invBiz').value.trim() || 'My Business';
+  var bizInfo = $('invBizInfo').value.trim();
   var client = $('invClient').value.trim();
+  var clientInfo = $('invClientInfo').value.trim();
+  var invNoVal = $('invNo').value;
+  var invDateVal = $('invDate').value;
+  var noteVal = $('invNote').value.trim();
   var rows = $('invItems').querySelectorAll('.dyn-row');
   var items = [];
   rows.forEach(function(r){
@@ -1002,45 +1408,47 @@ function makeInvoice(){
   var total = Math.max(0, subtotal - discount);
   var due = Math.max(0, total - paid);
   setBusy(true, 'Creating invoice...');
-  PDFLib.PDFDocument.create().then(function(doc){
+  ensureTextFonts().then(function(){
+    return PDFLib.PDFDocument.create();
+  }).then(function(doc){
     return Promise.all([
       doc.embedFont(PDFLib.StandardFonts.Helvetica),
       doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
     ]).then(function(fonts){
-      var font = fonts[0], bold = fonts[1];
+      var pen = makeTextPen(doc, fonts[0], fonts[1]);
       var ink = PDFLib.rgb(0.1, 0.1, 0.1), gray = PDFLib.rgb(0.42, 0.42, 0.42), red = PDFLib.rgb(0.78, 0.16, 0.16);
       var page = doc.addPage([A4.w, A4.h]);
       var M = 50, W = A4.w - M * 2, y = A4.h - 56;
-      page.drawText(safeText(biz), { x: M, y: y, size: 21, font: bold, color: red }); y -= 19;
-      if ($('invBizInfo').value.trim()) { page.drawText(safeText($('invBizInfo').value.trim()), { x: M, y: y, size: 10.5, font: font, color: gray }); y -= 16; }
-      page.drawText('INVOICE', { x: M, y: y - 8, size: 25, font: bold, color: ink });
+      pen.queue(page, biz, { x: M, y: y, size: 21, bold: true, color: red }); y -= 19;
+      if (bizInfo) { pen.queue(page, bizInfo, { x: M, y: y, size: 10.5, bold: false, color: gray }); y -= 16; }
+      pen.queue(page, 'INVOICE', { x: M, y: y - 8, size: 25, bold: true, color: ink });
       var metaX = A4.w - M - 150;
-      page.drawText(safeText('Invoice No: ' + $('invNo').value), { x: metaX, y: y, size: 10.5, font: font, color: ink });
-      page.drawText(safeText('Date: ' + $('invDate').value), { x: metaX, y: y - 15, size: 10.5, font: font, color: ink });
+      pen.queue(page, 'Invoice No: ' + invNoVal, { x: metaX, y: y, size: 10.5, bold: false, color: ink });
+      pen.queue(page, 'Date: ' + invDateVal, { x: metaX, y: y - 15, size: 10.5, bold: false, color: ink });
       y -= 48;
       page.drawLine({ start: { x: M, y: y }, end: { x: A4.w - M, y: y }, thickness: 1.4, color: red }); y -= 24;
-      page.drawText('Bill To:', { x: M, y: y, size: 11, font: bold, color: gray }); y -= 16;
-      page.drawText(safeText(client || 'Customer'), { x: M, y: y, size: 13, font: bold, color: ink }); y -= 15;
-      if ($('invClientInfo').value.trim()) { page.drawText(safeText($('invClientInfo').value.trim()), { x: M, y: y, size: 10.5, font: font, color: gray }); y -= 15; }
+      pen.queue(page, 'Bill To:', { x: M, y: y, size: 11, bold: true, color: gray }); y -= 16;
+      pen.queue(page, client || 'Customer', { x: M, y: y, size: 13, bold: true, color: ink }); y -= 15;
+      if (clientInfo) { pen.queue(page, clientInfo, { x: M, y: y, size: 10.5, bold: false, color: gray }); y -= 15; }
       y -= 12;
       var cols = [M, M + W * 0.52, M + W * 0.68, M + W * 0.84];
       page.drawRectangle({ x: M, y: y - 5, width: W, height: 21, color: PDFLib.rgb(0.09, 0.09, 0.09) });
       var white = PDFLib.rgb(1, 1, 1);
-      page.drawText('Description', { x: cols[0] + 7, y: y, size: 10.5, font: bold, color: white });
-      page.drawText('Qty', { x: cols[1] + 4, y: y, size: 10.5, font: bold, color: white });
-      page.drawText('Price', { x: cols[2] + 4, y: y, size: 10.5, font: bold, color: white });
-      page.drawText('Amount', { x: cols[3] + 4, y: y, size: 10.5, font: bold, color: white });
+      pen.queue(page, 'Description', { x: cols[0] + 7, y: y, size: 10.5, bold: true, color: white });
+      pen.queue(page, 'Qty', { x: cols[1] + 4, y: y, size: 10.5, bold: true, color: white });
+      pen.queue(page, 'Price', { x: cols[2] + 4, y: y, size: 10.5, bold: true, color: white });
+      pen.queue(page, 'Amount', { x: cols[3] + 4, y: y, size: 10.5, bold: true, color: white });
       y -= 24;
       items.forEach(function(it){
         if (y < 150) { page = doc.addPage([A4.w, A4.h]); y = A4.h - 56; }
-        var dLines = wrapLines(safeText(it.d), font, 11, W * 0.5);
+        var dLines = wrapLines(it.d, function(s){ return pen.width(s, 11, false); }, W * 0.5);
         dLines.forEach(function(line, li){
           if (li === 0) {
-            page.drawText(String(it.q), { x: cols[1] + 4, y: y, size: 11, font: font, color: ink });
-            page.drawText(money(it.p, ''), { x: cols[2] + 4, y: y, size: 11, font: font, color: ink });
-            page.drawText(money(it.amt, ''), { x: cols[3] + 4, y: y, size: 11, font: font, color: ink });
+            pen.queue(page, String(it.q), { x: cols[1] + 4, y: y, size: 11, bold: false, color: ink });
+            pen.queue(page, money(it.p, ''), { x: cols[2] + 4, y: y, size: 11, bold: false, color: ink });
+            pen.queue(page, money(it.amt, ''), { x: cols[3] + 4, y: y, size: 11, bold: false, color: ink });
           }
-          page.drawText(line, { x: cols[0] + 7, y: y, size: 11, font: font, color: ink });
+          pen.queue(page, line, { x: cols[0] + 7, y: y, size: 11, bold: false, color: ink });
           y -= 15;
         });
         y -= 5;
@@ -1049,9 +1457,9 @@ function makeInvoice(){
       y -= 8;
       var tx = M + W * 0.6;
       function totalRow(label, val, isBold, color){
-        page.drawText(label, { x: tx, y: y, size: 11.5, font: isBold ? bold : font, color: color || ink });
+        pen.queue(page, label, { x: tx, y: y, size: 11.5, bold: !!isBold, color: color || ink });
         var s = money(val, cur);
-        page.drawText(s, { x: A4.w - M - font.widthOfTextAtSize(s, 11.5) - 2, y: y, size: 11.5, font: isBold ? bold : font, color: color || ink });
+        pen.queue(page, s, { x: A4.w - M - pen.width(s, 11.5, !!isBold) - 2, y: y, size: 11.5, bold: !!isBold, color: color || ink });
         y -= 18;
       }
       totalRow('Subtotal', subtotal, false);
@@ -1059,13 +1467,13 @@ function makeInvoice(){
       totalRow('Total', total, true, red);
       if (paid) totalRow('Paid', paid, false);
       if (due) totalRow('Due', due, true);
-      if ($('invNote').value.trim()) {
+      if (noteVal) {
         y -= 14;
-        wrapLines(safeText($('invNote').value.trim()), font, 10.5, W).forEach(function(line){
-          page.drawText(line, { x: M, y: y, size: 10.5, font: font, color: gray }); y -= 14;
+        wrapLines(noteVal, function(s){ return pen.width(s, 10.5, false); }, W).forEach(function(line){
+          pen.queue(page, line, { x: M, y: y, size: 10.5, bold: false, color: gray }); y -= 14;
         });
       }
-      return doc.save();
+      return pen.flush().then(function(){ return doc.save(); });
     });
   }).then(function(bytes){
     setBusy(false);
@@ -1082,7 +1490,67 @@ function init(){
   for (var i = 0; i < barBtns.length; i++) {
     barBtns[i].addEventListener('click', function(){ showTab(this.getAttribute('data-tab')); });
   }
-  $('toolBack').addEventListener('click', function(){ showTab(currentTab); });
+  $('toolBack').addEventListener('click', function(){ goBack(); });
+  $('readerBack').addEventListener('click', function(){ goBack(); });
+  $('readerShare').addEventListener('click', function(){
+    if (RD.path) shareStoredFile(RD.path, RD.name);
+    else if (RD.bytes) shareBytes(RD.name, RD.bytes, 'application/pdf');
+  });
+  $('rdPrevPage').addEventListener('click', function(){ goToReaderPage(RD.page - 1); });
+  $('rdNextPage').addEventListener('click', function(){ goToReaderPage(RD.page + 1); });
+  $('rdPageInput').addEventListener('change', function(){
+    goToReaderPage(parseInt(this.value, 10) || 1);
+  });
+  $('rdZoomIn').addEventListener('click', function(){ setReaderZoom(RD.zoom * 1.25); });
+  $('rdZoomOut').addEventListener('click', function(){ setReaderZoom(RD.zoom / 1.25); });
+  var scrollTick = false;
+  $('readerScroll').addEventListener('scroll', function(){
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(function(){ scrollTick = false; readerOnScroll(); });
+  });
+  /* Pinch zoom: two pointers on the reader surface scale the page stack
+     live; on release the pages re-render crisply at the new zoom. */
+  var pinchPointers = {};
+  var rdScrollEl = $('readerScroll');
+  rdScrollEl.addEventListener('pointerdown', function(e){
+    pinchPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pinchPointers);
+    if (ids.length === 2) {
+      var a = pinchPointers[ids[0]], b = pinchPointers[ids[1]];
+      RD.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: RD.zoom };
+    }
+  });
+  rdScrollEl.addEventListener('pointermove', function(e){
+    if (!pinchPointers[e.pointerId]) return;
+    pinchPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pinchPointers);
+    if (RD.pinch && ids.length === 2) {
+      var a = pinchPointers[ids[0]], b = pinchPointers[ids[1]];
+      var ratio = Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, RD.pinch.d);
+      var rel = (RD.pinch.zoom * ratio) / RD.zoom;
+      $('readerPages').style.transform = 'scale(' + rel + ')';
+      $('readerPages').style.transformOrigin = 'top center';
+    }
+  });
+  function endPinch(e){
+    delete pinchPointers[e.pointerId];
+    if (RD.pinch && Object.keys(pinchPointers).length < 2) {
+      var t = $('readerPages').style.transform || '';
+      var m = t.match(/scale\(([\d.]+)\)/);
+      var rel = m ? parseFloat(m[1]) : 1;
+      $('readerPages').style.transform = '';
+      var target = RD.pinch.zoom * rel;
+      RD.pinch = null;
+      if (Math.abs(target - RD.zoom) > 0.02) setReaderZoom(target);
+    }
+  }
+  rdScrollEl.addEventListener('pointerup', endPinch);
+  rdScrollEl.addEventListener('pointercancel', endPinch);
+  initNativeNav();
+  checkPendingPdf();
+  setTimeout(checkPendingPdf, 1200);
+  setTimeout(checkPendingPdf, 3000);
   $('dotsBtn').addEventListener('click', function(e){
     e.stopPropagation();
     var m = $('menuPop');
@@ -1748,21 +2216,24 @@ TOOL_UI.headerfooter = function(body){
     if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
     if (!head.value.trim() && !foot.value.trim()) { setStatus(sr.status, 'Please type a header or a footer text.', false); return; }
     setBusy(true, 'Working...');
-    loadFirstPdf(st).then(function(main){
-      return main.doc.embedFont(PDFLib.StandardFonts.Helvetica).then(function(font){
+    ensureTextFonts().then(function(){ return loadFirstPdf(st); }).then(function(main){
+      return Promise.all([
+        main.doc.embedFont(PDFLib.StandardFonts.Helvetica),
+        main.doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+      ]).then(function(fonts){
+        var pen = makeTextPen(main.doc, fonts[0], fonts[1]);
         var gray = PDFLib.rgb(0.45, 0.45, 0.45), size = 9.5;
+        var headText = head.value.trim(), footText = foot.value.trim();
         main.doc.getPages().forEach(function(page){
           var w = page.getWidth(), h = page.getHeight();
-          if (head.value.trim()) {
-            var t = safeText(head.value.trim());
-            page.drawText(t, { x: (w - font.widthOfTextAtSize(t, size)) / 2, y: h - 26, size: size, font: font, color: gray });
+          if (headText) {
+            pen.queue(page, headText, { x: (w - pen.width(headText, size, false)) / 2, y: h - 26, size: size, bold: false, color: gray });
           }
-          if (foot.value.trim()) {
-            var t2 = safeText(foot.value.trim());
-            page.drawText(t2, { x: (w - font.widthOfTextAtSize(t2, size)) / 2, y: 18, size: size, font: font, color: gray });
+          if (footText) {
+            pen.queue(page, footText, { x: (w - pen.width(footText, size, false)) / 2, y: 18, size: size, bold: false, color: gray });
           }
         });
-        return main.doc.save();
+        return pen.flush().then(function(){ return main.doc.save(); });
       });
     }).then(function(bytes){
       setBusy(false);
@@ -1817,21 +2288,26 @@ TOOL_UI.watermark = function(body){
     if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
     if (!txt.value.trim()) { setStatus(sr.status, 'Please type the watermark text.', false); return; }
     setBusy(true, 'Working...');
-    loadFirstPdf(st).then(function(main){
-      return main.doc.embedFont(PDFLib.StandardFonts.HelveticaBold).then(function(font){
-        var t = safeText(txt.value.trim());
+    ensureTextFonts().then(function(){ return loadFirstPdf(st); }).then(function(main){
+      return Promise.all([
+        main.doc.embedFont(PDFLib.StandardFonts.Helvetica),
+        main.doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+      ]).then(function(fonts){
+        var pen = makeTextPen(main.doc, fonts[0], fonts[1]);
+        var t = txt.value.trim();
         var opacity = (parseInt(op.value, 10) || 22) / 100;
         var angle = parseInt(rot.value, 10);
         main.doc.getPages().forEach(function(page){
           var w = page.getWidth(), h = page.getHeight();
           var size = Math.max(20, Math.min(64, (w * 0.72) / Math.max(1, t.length * 0.62)));
-          var tw = font.widthOfTextAtSize(t, size);
-          page.drawText(t, {
-            x: (w - tw) / 2, y: h / 2 - size / 3, size: size, font: font,
+          while (size > 14 && pen.width(t, size, true) > w * 0.94) size -= 2;
+          var tw = pen.width(t, size, true);
+          pen.queue(page, t, {
+            x: (w - tw) / 2, y: h / 2 - size / 3, size: size, bold: true,
             color: PDFLib.rgb(0.55, 0.55, 0.55), opacity: opacity, rotate: PDFLib.degrees(angle)
           });
         });
-        return main.doc.save();
+        return pen.flush().then(function(){ return main.doc.save(); });
       });
     }).then(function(bytes){
       setBusy(false);
