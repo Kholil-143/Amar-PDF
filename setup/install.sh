@@ -2,7 +2,7 @@
 # Amar PDF — project setup installer.
 # Runs in GitHub Actions / local build AFTER: npm install && npx cap add android && npx cap sync android
 # 1) Installs the launcher icon from icon/res (base64, split where needed)
-# 2) Sets the app version (versionCode 2 / versionName "1.1")
+# 2) Sets the app version (versionCode 3 / versionName "1.2")
 # 3) Installs the owner's fixed signing keystore and points debug+release
 #    builds at it, so every build is signed with the same key.
 # 4) Permits cleartext HTTP so the Web to PDF / Web to Image tools can also
@@ -54,17 +54,17 @@ else
 fi
 
 # --- 2) App version -----------------------------------------------------------
-echo "Setting app version (versionName 1.1, versionCode 2)..."
+echo "Setting app version (versionName 1.2, versionCode 3)..."
 python3 - "$APP/build.gradle" <<'PYEOF'
 import sys, re
 path = sys.argv[1]
 s = open(path).read()
-s, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 2', s, count=1)
-s, n2 = re.subn(r'versionName\s+"[^"]*"', 'versionName "1.1"', s, count=1)
+s, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 3', s, count=1)
+s, n2 = re.subn(r'versionName\s+"[^"]*"', 'versionName "1.2"', s, count=1)
 if n1 != 1 or n2 != 1:
     sys.exit('ERROR: versionCode/versionName not found in ' + path)
 open(path, 'w').write(s)
-print('app/build.gradle: versionCode 2, versionName "1.1"')
+print('app/build.gradle: versionCode 3, versionName "1.2"')
 PYEOF
 
 # --- 3) Fixed signing keystore ------------------------------------------------

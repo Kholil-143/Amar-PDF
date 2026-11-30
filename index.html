@@ -65,7 +65,9 @@ h2.sec-title:first-child{margin-top:2px;}
 }
 .tool-tile:active{transform:scale(.97);}
 .tile-ico{
-  width:52px; height:52px; border-radius:15px; background:var(--tile);
+  width:52px; height:52px; border-radius:15px;
+  border:3px solid transparent; box-sizing:border-box;
+  background:linear-gradient(var(--tile), var(--tile)) padding-box, linear-gradient(145deg,#BF953F,#FCF6BA,#B38728,#FBF5B7,#AA771C) border-box;
   display:flex; align-items:center; justify-content:center; flex:0 0 auto;
   box-shadow:0 3px 8px rgba(0,0,0,.25);
 }
@@ -155,6 +157,8 @@ nav.bottombar button.active{color:var(--red);}
   font-size:16px; cursor:pointer; flex:0 0 auto;
 }
 canvas.redact-canvas{max-width:100%; border:1px solid var(--line); border-radius:10px; touch-action:none; background:#fff;}
+canvas.sig-pad{width:100%; height:180px; border:1.5px solid var(--line); border-radius:10px; touch-action:none; background:#fff; cursor:crosshair;}
+textarea.txt-view{min-height:220px; font-size:13.5px; line-height:1.55;}
 .modal-bg{
   position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:90; display:flex; align-items:flex-end; justify-content:center;
 }
@@ -168,6 +172,7 @@ canvas.redact-canvas{max-width:100%; border:1px solid var(--line); border-radius
   color:var(--text); text-decoration:none; font-weight:600; font-size:15.5px;
 }
 .app-link:last-child{border-bottom:none;}
+.app-link img.app-ico{width:40px; height:40px; border-radius:10px; flex:0 0 auto; background:#fff;}
 .app-link .file-ico{background:var(--red);}
 #toast{
   position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); background:#191919; color:#fff;
@@ -237,7 +242,7 @@ body.reading header, body.reading nav.bottombar{display:none;}
   </div>
   <div class="menu-pop" id="menuPop" style="display:none;">
     <a href="https://github.com/Kholil-143/Amar-PDF/releases/latest" target="_blank" rel="noopener">&#8635;&nbsp; Update</a>
-    <button id="feedbackBtn" type="button">&#9993;&nbsp; Feedback</button>
+    <button id="feedbackBtn" type="button">&#9993;&nbsp; Contact</button>
     <button id="moreAppsBtn" type="button">&#9636;&nbsp; More Apps</button>
   </div>
 </header>
@@ -436,6 +441,15 @@ function cleanU8(data){
   if (data instanceof ArrayBuffer) return new Uint8Array(data);
   if (data.buffer) return new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
   return new Uint8Array(data);
+}
+
+/* UTF-8 encode a string to bytes (for .txt results). */
+function textToBytes(s){
+  if (window.TextEncoder) return new TextEncoder().encode(String(s));
+  var u = unescape(encodeURIComponent(String(s)));
+  var b = new Uint8Array(u.length);
+  for (var i = 0; i < u.length; i++) b[i] = u.charCodeAt(i);
+  return b;
 }
 
 /* ---------- file store (Recent / All Files) ---------- */
@@ -686,7 +700,7 @@ function allPageIndexes(count){
    through canvas as one line, so no script is ever lost. */
 var A4 = { w: 595.28, h: 841.89 };
 var UNI_FONT_STACK = '"Noto Sans Bengali","Noto Sans Arabic","Noto Sans CJK SC","Noto Sans",sans-serif';
-var UNI_SCALE = 4; /* supersampling for crisp line images */
+var UNI_SCALE = 6; /* supersampling for crisp line images */
 var uniFontPromise = null;
 function ensureTextFonts(){
   if (uniFontPromise) return uniFontPromise;
@@ -882,6 +896,24 @@ function renderPdfPage(pdf, pageNum, scale){
       return { canvas: canvas, viewport: viewport, page: page };
     });
   });
+}
+/* Return a grayscale copy of a rendered page canvas (manual pixel pass —
+   works in every WebView, no reliance on ctx.filter). */
+function grayCanvas(src){
+  var c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(src, 0, 0);
+  var id = ctx.getImageData(0, 0, c.width, c.height);
+  var d = id.data;
+  for (var i = 0; i < d.length; i += 4) {
+    var g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    d[i] = g; d[i + 1] = g; d[i + 2] = g;
+  }
+  ctx.putImageData(id, 0, 0);
+  return c;
 }
 function canvasToBytes(canvas, type, quality){
   return new Promise(function(resolve, reject){
@@ -1079,10 +1111,14 @@ var GLYPHS = {
   pagenumber: glyph('<path d="M10 4L8.6 20M15.4 4L14 20M5 9.3h14.5M4.5 14.7H19"/>'),
   watermark: glyph('<path d="M12 3c3.5 4.2 6 7.3 6 10a6 6 0 11-12 0c0-2.7 2.5-5.8 6-10z"/>'),
   redact: glyph(DOC + '<rect x="8" y="10.5" width="9" height="4.6" fill="#fff" stroke="none"/>'),
-  flatten: glyph('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13.5l9 5 9-5"/>')
+  flatten: glyph('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13.5l9 5 9-5"/>'),
+  sign: glyph('<path d="M3 16.5c2.8-5.8 4.8-6.2 4-1.2-.6 3.8-3.4 5.4.4 3.4 3-2.4 5.2-6.9 7.6-7.4"/><path d="M3 21h18"/>'),
+  pdf2text: glyph('<path d="M5 4.5h14M5 9.5h14M5 14.5h8"/><path d="M16.8 20.8l2.6-6.3 2.6 6.3M17.6 18.4h3.6"/>'),
+  grayscale: glyph('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="#fff" stroke="none"/>'),
+  crop: glyph('<path d="M7 2v15h15"/><path d="M2 7h15v15"/>')
 };
 
-/* ---------- the 22 tools ---------- */
+/* ---------- the 26 tools ---------- */
 var TOOLS = [
   { id: 'simple',       name: 'Simple PDF',      cat: 'Create' },
   { id: 'colored',      name: 'Colored PDF',     cat: 'Create' },
@@ -1092,8 +1128,10 @@ var TOOLS = [
   { id: 'image',        name: 'Image to PDF',    cat: 'Create', conv: true },
   { id: 'web2pdf',      name: 'Web to PDF',      cat: 'Convert', conv: true },
   { id: 'pdf2img',      name: 'PDF to Image',    cat: 'Convert', conv: true },
+  { id: 'pdf2text',     name: 'PDF to Text',     cat: 'Convert', conv: true },
   { id: 'web2img',      name: 'Web to Image',    cat: 'Convert', conv: true },
   { id: 'compress',     name: 'Compress PDF',    cat: 'Convert', conv: true },
+  { id: 'grayscale',    name: 'Grayscale PDF',   cat: 'Convert', conv: true },
   { id: 'merge',        name: 'Merge PDF',       cat: 'Pages' },
   { id: 'split',        name: 'Split PDF',       cat: 'Pages' },
   { id: 'insert',       name: 'Insert PDF Page', cat: 'Pages' },
@@ -1101,11 +1139,13 @@ var TOOLS = [
   { id: 'extract',      name: 'Extract Page',    cat: 'Pages' },
   { id: 'reorder',      name: 'Reorder Page',    cat: 'Pages' },
   { id: 'rotate',       name: 'Rotate PDF',      cat: 'Pages' },
+  { id: 'crop',         name: 'Crop PDF',        cat: 'Pages' },
   { id: 'headerfooter', name: 'Header & Footer', cat: 'Style' },
   { id: 'pagenumber',   name: 'Add Page Number', cat: 'Style' },
   { id: 'watermark',    name: 'Watermark',       cat: 'Style' },
   { id: 'redact',       name: 'Redact PDF',      cat: 'Style' },
-  { id: 'flatten',      name: 'Flatten PDF',     cat: 'Style' }
+  { id: 'flatten',      name: 'Flatten PDF',     cat: 'Style' },
+  { id: 'sign',         name: 'Sign PDF',        cat: 'Style' }
 ];
 var CATS = [
   { key: 'Create', title: 'Create' },
@@ -1190,18 +1230,18 @@ function failMsg(status, e){
 
 /* ---------- three-dot menu + More Apps ---------- */
 var MORE_APPS = [
-  { name: 'Muslim Path', url: 'https://github.com/Kholil-143/Muslim-Path/releases/latest' },
-  { name: 'Al Quran', url: 'https://github.com/Kholil-143/Al-Quran/releases/latest' },
-  { name: 'Protidiner Dua Hadis', url: 'https://github.com/Kholil-143/Protidiner-Dua-Hadis/releases/latest' },
-  { name: 'Kholil Link', url: 'https://github.com/Kholil-143/Kholil-Link/releases/latest' },
+  { name: 'Muslim Path', url: 'https://github.com/Kholil-143/Muslim-Path/releases/latest', icon: 'assets/app-muslimpath.png' },
+  { name: 'Al Quran', url: 'https://github.com/Kholil-143/Al-Quran/releases/latest', icon: 'assets/app-alquran.png' },
   { name: 'My Website', url: 'https://khalilur.vercel.app/' }
 ];
 function openMoreApps(){
   var root = $('modalRoot');
   var html = '<div class="modal-bg"><div class="modal-card"><h3>More Apps by Khalilur</h3>';
   MORE_APPS.forEach(function(a){
-    html += '<a class="app-link" href="' + esc(a.url) + '" target="_blank" rel="noopener">' +
-      '<span class="file-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>' + esc(a.name) + '</a>';
+    var ico = a.icon
+      ? '<img class="app-ico" src="' + esc(a.icon) + '" alt="">'
+      : '<span class="file-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>';
+    html += '<a class="app-link" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + ico + esc(a.name) + '</a>';
   });
   html += '<div class="btnrow"><button class="btn secondary" type="button" id="modalClose">Close</button></div></div></div>';
   root.innerHTML = html;
@@ -1303,14 +1343,23 @@ function renderReaderPage(n){
   RD.pdf.getPage(n).then(function(page){
     var base = page.getViewport({ scale: 1 });
     RD.sizes[n] = { w: base.width, h: base.height };
-    var viewport = page.getViewport({ scale: (readerFitWidth() / base.width) * RD.zoom });
+    var fitScale = (readerFitWidth() / base.width) * RD.zoom;
+    /* Render at device pixel density so pages stay sharp on high-density
+       phone screens; the canvas CSS size keeps the fit-width display size,
+       so only sharpness changes, never the layout. Cap the render scale. */
+    var dpr = window.devicePixelRatio || 1;
+    var viewport = page.getViewport({ scale: Math.min(fitScale * dpr, 3.5) });
+    var dispW = Math.floor(base.width * fitScale);
+    var dispH = Math.floor(base.height * fitScale);
     var holder = $('readerPages').querySelector('[data-page="' + n + '"]');
     if (!holder) return;
-    holder.style.width = Math.floor(viewport.width) + 'px';
-    holder.style.height = Math.floor(viewport.height) + 'px';
+    holder.style.width = dispW + 'px';
+    holder.style.height = dispH + 'px';
     var canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
+    canvas.style.width = dispW + 'px';
+    canvas.style.height = dispH + 'px';
     var ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1739,18 +1788,26 @@ function imageFileToEmbed(doc, file){
   });
 }
 TOOL_UI.image = function(body){
-  body.innerHTML = '<p class="note" style="margin-top:0;">Pick one or more images. Each image becomes a page of the PDF, in the order you picked them.</p>';
+  body.innerHTML = '<p class="note" style="margin-top:0;">Pick one or more images. They become pages of a PDF, in the order you picked them. With 2 or 4 per page, images are laid out on A4 pages in a grid.</p>';
   var st = makePicker(body, { btnText: 'Choose images', hint: 'No image chosen', accept: 'image/*', multiple: true });
-  var mode = addField(body, 'Page size', '<select><option value="a4">Fit to A4 page</option><option value="orig">Original image size</option></select>');
+  var mode = addField(body, 'Page size (for 1 per page)', '<select><option value="a4">Fit to A4 page</option><option value="orig">Original image size</option></select>');
+  var layout = addField(body, 'Images per page', '<select><option value="1" selected>1 per page</option><option value="2">2 per page</option><option value="4">4 per page</option></select>');
   var sr = addStatusResult(body);
   addRunBtn(body, 'Create PDF from Images').addEventListener('click', function(){
     if (!st.files.length) { setStatus(sr.status, 'Please choose at least one image.', false); return; }
     setBusy(true, 'Building PDF...');
     PDFLib.PDFDocument.create().then(function(doc){
+      var embeds = [];
       var chain = Promise.resolve();
       st.files.forEach(function(file){
         chain = chain.then(function(){
-          return imageFileToEmbed(doc, file).then(function(e){
+          return imageFileToEmbed(doc, file).then(function(e){ embeds.push(e); });
+        });
+      });
+      return chain.then(function(){
+        var per = parseInt(layout.value, 10) || 1;
+        if (per === 1) {
+          embeds.forEach(function(e){
             if (mode.value === 'orig') {
               var scale = Math.min(1, 1000 / Math.max(e.w, e.h));
               var pw = Math.max(60, e.w * scale), ph = Math.max(60, e.h * scale);
@@ -1764,9 +1821,28 @@ TOOL_UI.image = function(body){
               p2.drawImage(e.img, { x: (A4.w - w) / 2, y: (A4.h - h) / 2, width: w, height: h });
             }
           });
-        });
+        } else {
+          /* Grid layout on A4: 2 = one column x two rows, 4 = 2 x 2.
+             Each image is fitted into its cell without distortion. */
+          var cols = per === 2 ? 1 : 2, rows = 2;
+          var m = 36, gap = 16;
+          var cellW = (A4.w - m * 2 - (cols - 1) * gap) / cols;
+          var cellH = (A4.h - m * 2 - (rows - 1) * gap) / rows;
+          for (var i = 0; i < embeds.length; i += per) {
+            var page = doc.addPage([A4.w, A4.h]);
+            for (var j = 0; j < per && i + j < embeds.length; j++) {
+              var e2 = embeds[i + j];
+              var col = j % cols, row = Math.floor(j / cols);
+              var cellX = m + col * (cellW + gap);
+              var cellY = A4.h - m - (row + 1) * cellH - row * gap;
+              var s2 = Math.min(cellW / e2.w, cellH / e2.h);
+              var w2 = e2.w * s2, h2 = e2.h * s2;
+              page.drawImage(e2.img, { x: cellX + (cellW - w2) / 2, y: cellY + (cellH - h2) / 2, width: w2, height: h2 });
+            }
+          }
+        }
+        return doc.save();
       });
-      return chain.then(function(){ return doc.save(); });
     }).then(function(bytes){
       setBusy(false);
       setStatus(sr.status, 'Done! Your PDF has been saved to your device.', true);
@@ -1942,6 +2018,114 @@ TOOL_UI.compress = function(body){
         setStatus(sr.status, msg, true);
         return deliverResult(sr.result, { name: baseName(file.name) + '-compressed.pdf', bytes: res.bytes, mime: 'application/pdf' }, 'Compress PDF');
       });
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+TOOL_UI.pdf2text = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Extract the text from a PDF. The text is shown below so you can read and copy it, and it is also saved as a .txt file. Scanned (image-only) PDFs have no text layer to extract.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Extract Text').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var file = st.files[0];
+    setBusy(true, 'Extracting text...');
+    readAsArrayBuffer(file).then(function(buf){
+      return openPdfJs(cleanU8(buf)).then(function(pdf){
+        var total = pdf.numPages;
+        var parts = [];
+        var chain = Promise.resolve();
+        for (var p = 1; p <= total; p++) {
+          (function(pageNum){
+            chain = chain.then(function(){
+              setBusy(true, 'Reading page ' + pageNum + ' of ' + total + '...');
+              return pdf.getPage(pageNum).then(function(page){
+                return page.getTextContent();
+              }).then(function(tc){
+                var lines = [], cur = '';
+                tc.items.forEach(function(it){
+                  if (it.hasEOL) { lines.push(cur + it.str); cur = ''; }
+                  else { cur += it.str + ' '; }
+                });
+                if (cur.trim()) lines.push(cur.replace(/\s+$/, ''));
+                parts.push(lines.join('\n'));
+              });
+            });
+          })(p);
+        }
+        return chain.then(function(){ return parts.join('\n\n'); });
+      });
+    }).then(function(text){
+      setBusy(false);
+      if (!text || !text.trim()) {
+        setStatus(sr.status, 'No extractable text was found in this PDF. It looks like a scanned or image-only PDF, so there is no text to copy.', false);
+        return;
+      }
+      setStatus(sr.status, 'Done! Text extracted and saved as a .txt file.', true);
+      var bytes = textToBytes(text);
+      return deliverResult(sr.result, { name: baseName(file.name) + '-text.txt', bytes: bytes, mime: 'text/plain' }, 'PDF to Text').then(function(){
+        var view = document.createElement('textarea');
+        view.className = 'txt-view';
+        view.readOnly = true;
+        view.value = text;
+        view.style.marginTop = '12px';
+        sr.result.appendChild(view);
+        var row = document.createElement('div');
+        row.className = 'btnrow';
+        var cp = document.createElement('button');
+        cp.className = 'btn small dark'; cp.type = 'button'; cp.textContent = 'Copy Text';
+        cp.addEventListener('click', function(){
+          function done(){ toast('Text copied'); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function(){ view.select(); try { document.execCommand('copy'); } catch (e) {} done(); });
+          } else {
+            view.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            done();
+          }
+        });
+        row.appendChild(cp);
+        sr.result.appendChild(row);
+      });
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.grayscale = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Convert a colour PDF to black &amp; white (grayscale). The pages keep their original sizes; the result is a new PDF.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Convert to Grayscale').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var file = st.files[0];
+    setBusy(true, 'Reading PDF...');
+    readAsArrayBuffer(file).then(function(buf){
+      var bytes = cleanU8(buf);
+      return openPdfJs(bytes).then(function(pdf){
+        return PDFLib.PDFDocument.create().then(function(out){
+          var chain = Promise.resolve();
+          for (var p = 1; p <= pdf.numPages; p++) {
+            (function(pageNum){
+              chain = chain.then(function(){
+                setBusy(true, 'Converting page ' + pageNum + ' of ' + pdf.numPages + '...');
+                return renderPdfPage(pdf, pageNum, 2).then(function(r){
+                  var vp = r.page.getViewport({ scale: 1 });
+                  return canvasToBytes(grayCanvas(r.canvas), 'image/jpeg', 0.85).then(function(jpg){
+                    return out.embedJpg(cleanU8(jpg)).then(function(img){
+                      var page = out.addPage([vp.width, vp.height]);
+                      page.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+                    });
+                  });
+                });
+              });
+            })(p);
+          }
+          return chain.then(function(){ return out.save(); });
+        });
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The grayscale PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(file.name) + '-grayscale.pdf', bytes: bytes, mime: 'application/pdf' }, 'Grayscale PDF');
     }).catch(function(e){ failMsg(sr.status, e); });
   });
 };
@@ -2492,6 +2676,162 @@ TOOL_UI.redact = function(body){
       setBusy(false);
       setStatus(sr.status, 'Done! ' + total + ' area(s) permanently hidden. The redacted PDF has been saved.', true);
       return deliverResult(sr.result, { name: baseName(S.fileName) + '-redacted.pdf', bytes: bytes, mime: 'application/pdf' }, 'Redact PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.crop = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Trim the edges of the pages. Enter how much to cut from each side, in millimetres (mm). The pages are really cropped — each page becomes smaller by the trim amounts.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var inL = addField(body, 'Trim from left (mm)', '<input type="number" min="0" step="0.5" value="0">');
+  var inR = addField(body, 'Trim from right (mm)', '<input type="number" min="0" step="0.5" value="0">');
+  var inT = addField(body, 'Trim from top (mm)', '<input type="number" min="0" step="0.5" value="0">');
+  var inB = addField(body, 'Trim from bottom (mm)', '<input type="number" min="0" step="0.5" value="0">');
+  var inPages = addField(body, 'Pages (optional — e.g. 1-3,5; blank = all pages)', '<input type="text" placeholder="All pages">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Crop PDF').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var MM = 72 / 25.4;
+    var L = parseFloat(inL.value) || 0, R = parseFloat(inR.value) || 0,
+        T = parseFloat(inT.value) || 0, B = parseFloat(inB.value) || 0;
+    if (L < 0 || R < 0 || T < 0 || B < 0) { setStatus(sr.status, 'Trim amounts cannot be negative.', false); return; }
+    if (L + R + T + B <= 0) { setStatus(sr.status, 'Enter at least one trim amount.', false); return; }
+    setBusy(true, 'Cropping...');
+    loadFirstPdf(st).then(function(main){
+      var doc = main.doc;
+      var count = doc.getPageCount();
+      var idxs = parsePages(inPages.value, count) || allPageIndexes(count);
+      if (!idxs.length) throw new Error('No valid pages were selected.');
+      idxs.forEach(function(i){
+        var page = doc.getPage(i);
+        var box = page.getCropBox();
+        var newW = box.width - (L + R) * MM;
+        var newH = box.height - (T + B) * MM;
+        if (newW < 36 || newH < 36) throw new Error('The trim amounts are too large for page ' + (i + 1) + '. Please reduce them.');
+        var nx = box.x + L * MM, ny = box.y + B * MM;
+        page.setMediaBox(nx, ny, newW, newH);
+        page.setCropBox(nx, ny, newW, newH);
+      });
+      return doc.save().then(function(bytes){ return { bytes: bytes, count: idxs.length }; });
+    }).then(function(res){
+      setBusy(false);
+      setStatus(sr.status, 'Done! ' + res.count + ' page(s) cropped. The new PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-cropped.pdf', bytes: res.bytes, mime: 'application/pdf' }, 'Crop PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.sign = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Draw your signature in the box below, choose the page and position, and your signature will be stamped onto the PDF.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var lab = document.createElement('label');
+  lab.className = 'flabel'; lab.textContent = 'Your signature — draw with your finger or mouse';
+  body.appendChild(lab);
+  var pad = document.createElement('canvas');
+  pad.className = 'sig-pad';
+  pad.width = 640; pad.height = 200;
+  body.appendChild(pad);
+  var ctx = pad.getContext('2d');
+  ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a237e';
+  var row = document.createElement('div');
+  row.className = 'btnrow';
+  var clearBtn = document.createElement('button');
+  clearBtn.className = 'btn small secondary'; clearBtn.type = 'button'; clearBtn.textContent = 'Clear Signature';
+  clearBtn.addEventListener('click', function(){ ctx.clearRect(0, 0, pad.width, pad.height); });
+  row.appendChild(clearBtn);
+  body.appendChild(row);
+  var pageIn = addField(body, 'Page number', '<input type="number" min="1" step="1" value="1">');
+  var posSel = addField(body, 'Position on the page', '<select>' +
+    '<option value="br" selected>Bottom right</option>' +
+    '<option value="bl">Bottom left</option>' +
+    '<option value="bc">Bottom centre</option>' +
+    '<option value="c">Centre of page</option>' +
+    '<option value="tr">Top right</option>' +
+    '<option value="tl">Top left</option></select>');
+  var sr = addStatusResult(body);
+
+  var drawing = false, last = null;
+  function padPos(e){
+    var r = pad.getBoundingClientRect();
+    var t = (e.touches && e.touches[0]) ? e.touches[0] : (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e;
+    return { x: (t.clientX - r.left) * (pad.width / r.width), y: (t.clientY - r.top) * (pad.height / r.height) };
+  }
+  function startDraw(e){ drawing = true; last = padPos(e); if (e.preventDefault) e.preventDefault(); }
+  function moveDraw(e){
+    if (!drawing) return;
+    var p = padPos(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p;
+    if (e.preventDefault) e.preventDefault();
+  }
+  function endDraw(){ drawing = false; }
+  pad.addEventListener('pointerdown', startDraw);
+  pad.addEventListener('pointermove', moveDraw);
+  pad.addEventListener('pointerup', endDraw);
+  pad.addEventListener('pointerleave', endDraw);
+  pad.addEventListener('touchstart', startDraw, { passive: false });
+  pad.addEventListener('touchmove', moveDraw, { passive: false });
+  pad.addEventListener('touchend', endDraw);
+  pad.addEventListener('mousedown', startDraw);
+  pad.addEventListener('mousemove', moveDraw);
+  pad.addEventListener('mouseup', endDraw);
+
+  function inkBox(){
+    var w = pad.width, h = pad.height;
+    var d = ctx.getImageData(0, 0, w, h).data;
+    var minX = w, minY = h, maxX = -1, maxY = -1;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return null;
+    var padPx = 6;
+    minX = Math.max(0, minX - padPx); minY = Math.max(0, minY - padPx);
+    maxX = Math.min(w - 1, maxX + padPx); maxY = Math.min(h - 1, maxY + padPx);
+    return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  }
+
+  addRunBtn(body, 'Sign PDF & Save').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var box = inkBox();
+    if (!box) { setStatus(sr.status, 'Please draw your signature in the box first.', false); return; }
+    setBusy(true, 'Signing...');
+    var sigCanvas = document.createElement('canvas');
+    sigCanvas.width = box.w; sigCanvas.height = box.h;
+    sigCanvas.getContext('2d').drawImage(pad, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+    canvasToBytes(sigCanvas, 'image/png').then(function(png){
+      return loadFirstPdf(st).then(function(main){
+        var doc = main.doc;
+        var count = doc.getPageCount();
+        var pn = Math.max(1, Math.min(count, parseInt(pageIn.value, 10) || 1));
+        var page = doc.getPage(pn - 1);
+        var size = page.getSize();
+        return doc.embedPng(cleanU8(png)).then(function(img){
+          var drawW = Math.min(180, size.width - 72);
+          var drawH = drawW * (img.height / img.width);
+          if (drawH > 110) { drawH = 110; drawW = drawH * (img.width / img.height); }
+          var margin = 36, x, y;
+          var pos = posSel.value;
+          if (pos === 'bl' || pos === 'tl') x = margin;
+          else if (pos === 'bc' || pos === 'c') x = (size.width - drawW) / 2;
+          else x = size.width - margin - drawW;
+          if (pos === 'tr' || pos === 'tl') y = size.height - margin - drawH;
+          else if (pos === 'c') y = (size.height - drawH) / 2;
+          else y = margin;
+          page.drawImage(img, { x: x, y: y, width: drawW, height: drawH });
+          return doc.save().then(function(bytes){ return { bytes: bytes, pn: pn }; });
+        });
+      });
+    }).then(function(res){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your signature was added to page ' + res.pn + ' and the signed PDF has been saved.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-signed.pdf', bytes: res.bytes, mime: 'application/pdf' }, 'Sign PDF');
     }).catch(function(e){ failMsg(sr.status, e); });
   });
 };
