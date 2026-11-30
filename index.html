@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#c62828">
+<title>Amar PDF</title>
+<link rel="manifest" href="assets/manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<style>
+:root{
+  --red:#c62828; --red-dark:#8e1414; --bg:#ffffff; --card:#ffffff;
+  --text:#191919; --muted:#6b6b6b; --line:#e4e4e4; --soft:#f6f6f6;
+  --tile:#141414; --green:#1e8e3e; --shadow:0 2px 10px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0;}
+body{
+  font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  background:var(--bg); color:var(--text); font-size:16px; line-height:1.5;
+  padding-bottom:86px;
+}
+header{
+  position:sticky; top:0; z-index:60; background:#fff;
+  border-bottom:1px solid var(--line); padding:10px 14px;
+}
+.header-row{display:flex; align-items:center; gap:11px;}
+.logo-img{width:44px; height:44px; border-radius:11px; flex:0 0 auto; box-shadow:0 2px 7px rgba(198,40,40,.35);}
+.header-titles{flex:1; min-width:0;}
+#appName{font-size:20px; font-weight:800; line-height:1.2; color:var(--red-dark);}
+.header-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.dots-btn{
+  background:var(--soft); border:1px solid var(--line); color:var(--text);
+  width:40px; height:40px; border-radius:50%; font-size:20px; cursor:pointer; flex:0 0 auto; line-height:1;
+}
+.menu-pop{
+  position:absolute; top:60px; right:12px; background:#fff; border:1px solid var(--line);
+  border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.18); min-width:210px; z-index:80; overflow:hidden;
+}
+.menu-pop a, .menu-pop button{
+  display:flex; align-items:center; gap:10px; width:100%; padding:13px 16px; background:none; border:none;
+  border-bottom:1px solid #f0f0f0; color:var(--text); font-size:15.5px; text-decoration:none; cursor:pointer;
+  font-family:inherit; text-align:left;
+}
+.menu-pop a:last-child, .menu-pop button:last-child{border-bottom:none;}
+.menu-pop a:active, .menu-pop button:active{background:var(--soft);}
+main{max-width:680px; margin:0 auto; padding:14px 12px 6px;}
+.view{display:none;}
+.view.active{display:block;}
+h2.sec-title{font-size:16.5px; margin:16px 2px 10px; color:var(--text); font-weight:800; letter-spacing:.2px;}
+h2.sec-title:first-child{margin-top:2px;}
+.tool-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+.tool-tile{
+  background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 6px 11px;
+  cursor:pointer; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center; gap:8px;
+  font-family:inherit; color:var(--text);
+}
+.tool-tile:active{transform:scale(.97);}
+.tile-ico{
+  width:52px; height:52px; border-radius:15px; background:var(--tile);
+  display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+  box-shadow:0 3px 8px rgba(0,0,0,.25);
+}
+.tile-ico svg{width:29px; height:29px;}
+.tile-name{font-size:13px; font-weight:600; text-align:center; line-height:1.25;}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px;
+  box-shadow:var(--shadow); margin-bottom:12px;
+}
+.card h3{margin:0 0 8px; font-size:16px;}
+label.flabel{display:block; font-size:13.5px; font-weight:700; color:var(--muted); margin:12px 0 5px;}
+label.flabel:first-child{margin-top:0;}
+input[type=text], input[type=number], input[type=url], input[type=password], textarea, select{
+  width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:11px;
+  font-size:15.5px; font-family:inherit; background:#fff; color:var(--text); outline:none;
+}
+input:focus, textarea:focus, select:focus{border-color:var(--red);}
+textarea{resize:vertical; min-height:110px;}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  background:var(--red); color:#fff; border:none; border-radius:12px; padding:12px 18px;
+  font-size:15.5px; font-weight:700; cursor:pointer; font-family:inherit; width:100%;
+}
+.btn:active{background:var(--red-dark);}
+.btn.secondary{background:#fff; color:var(--red); border:1.5px solid var(--red);}
+.btn.dark{background:var(--tile); color:#fff;}
+.btn.small{width:auto; padding:8px 14px; font-size:14px; border-radius:10px;}
+.btn:disabled{opacity:.45; cursor:default;}
+.btnrow{display:flex; gap:9px; margin-top:12px;}
+.btnrow .btn{flex:1;}
+.pickbox{
+  border:1.8px dashed #c9c9c9; border-radius:14px; padding:16px 12px; text-align:center; cursor:pointer;
+  background:var(--soft); color:var(--muted); font-size:14.5px;
+}
+.pickbox b{color:var(--red); display:block; font-size:16px; margin-bottom:2px;}
+.pickbox .picked{color:var(--text); font-weight:600; word-break:break-all;}
+.note{font-size:13px; color:var(--muted); margin-top:8px; line-height:1.45;}
+.warnbox{
+  background:#fff4f4; border:1px solid #f3c1c1; color:#7a1616; border-radius:12px;
+  padding:12px 13px; font-size:14px; line-height:1.5;
+}
+.status{margin-top:12px; font-size:14.5px; min-height:20px;}
+.status .ok{color:var(--green); font-weight:700;}
+.status .err{color:var(--red); font-weight:700;}
+.result-card{
+  border:1.5px solid #bfe6c8; background:#f2fbf4; border-radius:14px; padding:13px; margin-top:13px;
+}
+.result-name{font-weight:800; font-size:15.5px; word-break:break-all;}
+.result-meta{font-size:13px; color:var(--muted); margin-top:2px;}
+.file-row{
+  display:flex; align-items:center; gap:11px; padding:11px 4px; border-bottom:1px solid #f0f0f0; cursor:pointer;
+}
+.file-row:last-child{border-bottom:none;}
+.file-ico{
+  width:42px; height:42px; border-radius:11px; background:var(--tile); flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+}
+.file-ico svg{width:23px; height:23px;}
+.file-info{flex:1; min-width:0;}
+.file-name{font-weight:700; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.file-meta{font-size:12.5px; color:var(--muted);}
+.empty-note{color:var(--muted); font-size:14px; text-align:center; padding:16px 6px;}
+nav.bottombar{
+  position:fixed; left:0; right:0; bottom:0; z-index:70; background:#fff;
+  border-top:1px solid var(--line); display:flex; box-shadow:0 -3px 14px rgba(0,0,0,.06);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav.bottombar button{
+  flex:1; background:none; border:none; padding:8px 2px 7px; cursor:pointer; font-family:inherit;
+  color:var(--muted); font-size:12px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:3px;
+}
+nav.bottombar button svg{width:24px; height:24px;}
+nav.bottombar button.active{color:var(--red);}
+.tool-head{display:flex; align-items:center; gap:10px; margin-bottom:12px;}
+.back-btn{
+  background:var(--tile); color:#fff; border:none; width:38px; height:38px; border-radius:50%;
+  font-size:18px; cursor:pointer; flex:0 0 auto; line-height:1;
+}
+.tool-head h2{margin:0; font-size:19px;}
+.page-row{
+  display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--line);
+  border-radius:11px; margin-bottom:8px; background:#fff;
+}
+.page-row .pname{flex:1; font-weight:600; font-size:14.5px;}
+.mini-btn{
+  background:var(--soft); border:1px solid var(--line); border-radius:9px; width:34px; height:34px;
+  font-size:16px; cursor:pointer; flex:0 0 auto;
+}
+canvas.redact-canvas{max-width:100%; border:1px solid var(--line); border-radius:10px; touch-action:none; background:#fff;}
+.modal-bg{
+  position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:90; display:flex; align-items:flex-end; justify-content:center;
+}
+.modal-card{
+  background:#fff; width:100%; max-width:680px; border-radius:20px 20px 0 0; padding:18px 16px 22px;
+  max-height:82vh; overflow:auto;
+}
+.modal-card h3{margin:0 0 10px; font-size:17px;}
+.app-link{
+  display:flex; align-items:center; gap:11px; padding:12px 4px; border-bottom:1px solid #f0f0f0;
+  color:var(--text); text-decoration:none; font-weight:600; font-size:15.5px;
+}
+.app-link:last-child{border-bottom:none;}
+.app-link .file-ico{background:var(--red);}
+#toast{
+  position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); background:#191919; color:#fff;
+  padding:11px 18px; border-radius:999px; font-size:14.5px; z-index:120; opacity:0; pointer-events:none;
+  transition:all .25s; max-width:88vw; text-align:center; box-shadow:0 8px 22px rgba(0,0,0,.3);
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+#busy{
+  position:fixed; inset:0; background:rgba(255,255,255,.82); z-index:110; display:none;
+  align-items:center; justify-content:center; flex-direction:column; gap:13px;
+}
+#busy.show{display:flex;}
+.spinner{
+  width:44px; height:44px; border-radius:50%; border:5px solid #f0dede; border-top-color:var(--red);
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+#busyMsg{font-weight:700; color:var(--red-dark); font-size:15.5px; padding:0 20px; text-align:center;}
+.inline-check{display:flex; align-items:center; gap:9px; margin-top:11px; font-size:15px;}
+.inline-check input{width:19px; height:19px; accent-color:var(--red);}
+input[type=color]{width:64px; height:42px; border:1.5px solid var(--line); border-radius:10px; background:#fff; padding:3px; cursor:pointer;}
+input[type=range]{width:100%; accent-color:var(--red);}
+.dyn-row{display:flex; gap:8px; margin-bottom:8px;}
+.dyn-row input{flex:1;}
+.dyn-row .mini-btn{height:44px; width:40px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-row">
+    <img class="logo-img" src="assets/icon-192.png" alt="Amar PDF">
+    <div class="header-titles">
+      <div id="appName">Amar PDF</div>
+      <div class="header-sub">All-in-one PDF tools &middot; works offline</div>
+    </div>
+    <button class="dots-btn" id="dotsBtn" aria-label="Menu">&#8942;</button>
+  </div>
+  <div class="menu-pop" id="menuPop" style="display:none;">
+    <a href="https://github.com/Kholil-143/Amar-PDF/releases/latest" target="_blank" rel="noopener">&#8635;&nbsp; Update</a>
+    <button id="feedbackBtn" type="button">&#9993;&nbsp; Feedback</button>
+    <button id="moreAppsBtn" type="button">&#9636;&nbsp; More Apps</button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view" id="view-home">
+    <div id="homeTools"></div>
+    <h2 class="sec-title">Recent Files</h2>
+    <div class="card" style="padding:4px 14px;">
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <!-- CONVERT -->
+  <section class="view" id="view-convert">
+    <h2 class="sec-title">Convert</h2>
+    <div class="tool-grid" id="convertGrid"></div>
+    <p class="note">All conversions happen on your device. Only Web to PDF and Web to Image need an internet connection.</p>
+  </section>
+
+  <!-- ALL FILES -->
+  <section class="view" id="view-files">
+    <h2 class="sec-title">All Files</h2>
+    <div class="card" style="padding:4px 14px;">
+      <div id="allFilesList"></div>
+    </div>
+    <button class="btn secondary" id="clearHistoryBtn" type="button">Clear History</button>
+    <p class="note">This list remembers the files you made with Amar PDF. Tap a file to share it (files you saved to your device can be shared from here).</p>
+  </section>
+
+  <!-- INVOICE -->
+  <section class="view" id="view-invoice">
+    <h2 class="sec-title">Invoice Maker</h2>
+    <div class="card">
+      <label class="flabel">Your business / your name</label>
+      <input type="text" id="invBiz" placeholder="e.g. Rahman Store">
+      <label class="flabel">Business phone / address (optional)</label>
+      <input type="text" id="invBizInfo" placeholder="e.g. 01XXX-XXXXXX, Narail">
+      <label class="flabel">Client name</label>
+      <input type="text" id="invClient" placeholder="e.g. Md. Karim">
+      <label class="flabel">Client phone / address (optional)</label>
+      <input type="text" id="invClientInfo" placeholder="Optional">
+      <div style="display:flex; gap:9px;">
+        <div style="flex:1;">
+          <label class="flabel">Invoice no.</label>
+          <input type="text" id="invNo">
+        </div>
+        <div style="flex:1;">
+          <label class="flabel">Date</label>
+          <input type="text" id="invDate">
+        </div>
+        <div style="flex:0 0 86px;">
+          <label class="flabel">Currency</label>
+          <input type="text" id="invCur" value="Tk">
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Items</h3>
+      <div id="invItems"></div>
+      <button class="btn dark small" id="invAddItem" type="button">+ Add Item</button>
+      <div style="display:flex; gap:9px;">
+        <div style="flex:1;">
+          <label class="flabel">Discount (amount)</label>
+          <input type="number" id="invDiscount" value="0" min="0">
+        </div>
+        <div style="flex:1;">
+          <label class="flabel">Paid (amount)</label>
+          <input type="number" id="invPaid" value="0" min="0">
+        </div>
+      </div>
+      <label class="flabel">Note (optional)</label>
+      <input type="text" id="invNote" placeholder="e.g. Thank you for your business">
+      <div class="btnrow">
+        <button class="btn" id="invMake" type="button">Create Invoice PDF</button>
+      </div>
+      <div class="status" id="invStatus"></div>
+      <div id="invResult"></div>
+    </div>
+  </section>
+
+  <!-- TOOL -->
+  <section class="view" id="view-tool">
+    <div class="tool-head">
+      <button class="back-btn" id="toolBack" type="button" aria-label="Back">&#8592;</button>
+      <h2 id="toolTitle">Tool</h2>
+    </div>
+    <div id="toolBody"></div>
+  </section>
+</main>
+
+<nav class="bottombar" id="bottomBar">
+  <button type="button" data-tab="home" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+    Home
+  </button>
+  <button type="button" data-tab="convert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13"/><path d="M13 3l4 4-4 4"/><path d="M20 17H7"/><path d="M11 13l-4 4 4 4"/></svg>
+    Convert
+  </button>
+  <button type="button" data-tab="files">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+    All Files
+  </button>
+  <button type="button" data-tab="invoice">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
+    Invoice
+  </button>
+</nav>
+
+<div id="toast"></div>
+<div id="busy"><div class="spinner"></div><div id="busyMsg">Working...</div></div>
+<div id="modalRoot"></div>
+
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script>
+'use strict';
+/* ================= Amar PDF — app core ================= */
+var PDFLib = window.PDFLib;
+var pdfjsLib = window.pdfjsLib;
+if (pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+}
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmtSize(n){
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(2) + ' MB';
+}
+function fmtDate(ts){
+  var d = new Date(ts);
+  var p = function(x){ return (x < 10 ? '0' : '') + x; };
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.className = 'show';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = ''; }, 2600);
+}
+function setBusy(on, msg){
+  $('busyMsg').textContent = msg || 'Working...';
+  $('busy').className = on ? 'show' : '';
+}
+function setStatus(elm, msg, ok){
+  if (!elm) return;
+  elm.innerHTML = '<span class="' + (ok ? 'ok' : 'err') + '">' + esc(msg) + '</span>';
+}
+/* Keep only characters the built-in PDF fonts can draw (WinAnsi). */
+function safeText(s){
+  return String(s == null ? '' : s).replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '?');
+}
+function baseName(path){
+  var p = String(path || 'file').split('/').pop().split('\\').pop();
+  return p.replace(/\.[a-z0-9]+$/i, '') || 'file';
+}
+function stampName(prefix, ext){
+  var d = new Date();
+  var p = function(x){ return (x < 10 ? '0' : '') + x; };
+  return prefix + '-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+}
+/* Always hand pdf-lib / pdf.js a clean offset-0 Uint8Array (pooled views break JPG embedding). */
+function cleanU8(data){
+  if (!data) return new Uint8Array(0);
+  if (data instanceof Uint8Array && data.byteOffset === 0 && data.byteLength === data.buffer.byteLength) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (data.buffer) return new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+  return new Uint8Array(data);
+}
+
+/* ---------- file store (Recent / All Files) ---------- */
+var STORE_KEY = 'amarpdf_files_v1';
+function loadStore(){
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveStore(list){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, 300))); } catch (e) {}
+}
+function addToStore(name, size, toolName, savedPath){
+  var list = loadStore();
+  list.unshift({ name: name, size: size, tool: toolName, date: Date.now(), path: savedPath || '' });
+  saveStore(list);
+  renderFileLists();
+}
+function fileRowHtml(f){
+  return '<div class="file-row" data-path="' + esc(f.path) + '" data-name="' + esc(f.name) + '">' +
+    '<div class="file-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg></div>' +
+    '<div class="file-info"><div class="file-name">' + esc(f.name) + '</div>' +
+    '<div class="file-meta">' + esc(f.tool) + ' &middot; ' + fmtSize(f.size) + ' &middot; ' + fmtDate(f.date) + '</div></div></div>';
+}
+function renderFileLists(){
+  var list = loadStore();
+  var recent = list.slice(0, 5);
+  $('recentList').innerHTML = recent.length ? recent.map(fileRowHtml).join('') : '<div class="empty-note">No files yet. Files you create will appear here.</div>';
+  $('allFilesList').innerHTML = list.length ? list.map(fileRowHtml).join('') : '<div class="empty-note">No files yet.</div>';
+  var rows = document.querySelectorAll('.file-row');
+  for (var i = 0; i < rows.length; i++) {
+    rows[i].addEventListener('click', function(){
+      shareStoredFile(this.getAttribute('data-path'), this.getAttribute('data-name'));
+    });
+  }
+}
+function shareStoredFile(path, name){
+  if (!path) { toast('This file is in the list only. New files are auto-saved to Documents/Amar PDF.'); return; }
+  if (!isNative()) { toast('Sharing works inside the installed Android app.'); return; }
+  setBusy(true, 'Preparing share...');
+  window.Capacitor.nativePromise('Filesystem', 'getUri', { path: path, directory: 'DOCUMENTS' }).then(function(r){
+    return window.Capacitor.nativePromise('Share', 'share', { title: name, text: name, url: r.uri });
+  }).then(function(){ setBusy(false); }, function(){
+    setBusy(false); toast('Could not share. The file is saved in Documents/Amar PDF.');
+  });
+}
+
+/* ---------- native bridge (Capacitor.nativePromise ONLY) ---------- */
+function isNative(){
+  return !!(window.Capacitor && typeof window.Capacitor.nativePromise === 'function');
+}
+function bytesToBase64(bytes){
+  var out = '', i, chunk = 0x8000;
+  for (i = 0; i < bytes.length; i += chunk) {
+    out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(out);
+}
+function saveBytesToDevice(name, bytes){
+  /* Auto-save: native -> Documents/Amar PDF/<name> (returns that path); otherwise a browser download (returns ''). */
+  if (isNative()) {
+    return window.Capacitor.nativePromise('Filesystem', 'writeFile', {
+      path: 'Amar PDF/' + name,
+      data: bytesToBase64(bytes),
+      directory: 'DOCUMENTS',
+      recursive: true
+    }).then(function(){ return 'Amar PDF/' + name; }, function(){ return downloadFallback(name, bytes); });
+  }
+  return Promise.resolve(downloadFallback(name, bytes));
+}
+function downloadFallback(name, bytes){
+  try {
+    var blob = new Blob([bytes], { type: 'application/octet-stream' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+  } catch (e) {}
+  return '';
+}
+function shareBytes(name, bytes, mime){
+  if (isNative()) {
+    setBusy(true, 'Preparing share...');
+    return saveBytesToDevice(name, bytes).then(function(path){
+      if (!path) { setBusy(false); toast('File downloaded.'); return; }
+      return window.Capacitor.nativePromise('Filesystem', 'getUri', { path: path, directory: 'DOCUMENTS' }).then(function(r){
+        return window.Capacitor.nativePromise('Share', 'share', { title: name, text: name, url: r.uri });
+      }).then(function(){ setBusy(false); }, function(){ setBusy(false); toast('Saved to Documents/Amar PDF.'); });
+    });
+  }
+  if (navigator.share) {
+    var file = null;
+    try { file = new File([bytes], name, { type: mime || 'application/pdf' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file], title: name }).catch(function(){});
+    }
+    return navigator.share({ title: name, text: name }).catch(function(){});
+  }
+  return saveBytesToDevice(name, bytes).then(function(){ toast('File downloaded.'); });
+}
+
+/* ---------- result delivery: AUTO-SAVE first, then show name + location + Share ---------- */
+function resultCard(item, savedPath){
+  var card = document.createElement('div');
+  card.className = 'result-card';
+  var loc = savedPath ? ('Saved to: Documents/' + savedPath) : 'Downloaded to your device';
+  card.innerHTML = '<div class="result-name">' + esc(item.name) + '</div>' +
+    '<div class="result-meta">' + fmtSize(item.bytes.length) + ' &middot; ' + esc(loc) + '</div>' +
+    '<div class="btnrow"><button class="btn small dark" type="button">Share</button></div>';
+  card.querySelector('button').addEventListener('click', function(){
+    shareBytes(item.name, item.bytes, item.mime);
+  });
+  return card;
+}
+function deliverResult(container, item, toolName){
+  container.innerHTML = '<div class="status"><span>Saving to your device...</span></div>';
+  return saveBytesToDevice(item.name, item.bytes).then(function(path){
+    addToStore(item.name, item.bytes.length, toolName, path);
+    container.innerHTML = '';
+    container.appendChild(resultCard(item, path));
+    toast('Saved: ' + item.name);
+    return path;
+  });
+}
+function deliverResultList(container, items, toolName){
+  container.innerHTML = '<div class="status"><span>Saving ' + items.length + ' files to your device...</span></div>';
+  var chain = Promise.resolve();
+  var saved = [];
+  items.forEach(function(item){
+    chain = chain.then(function(){
+      return saveBytesToDevice(item.name, item.bytes).then(function(path){
+        addToStore(item.name, item.bytes.length, toolName, path);
+        saved.push({ item: item, path: path });
+      });
+    });
+  });
+  return chain.then(function(){
+    container.innerHTML = '';
+    saved.forEach(function(s){ container.appendChild(resultCard(s.item, s.path)); });
+    toast(saved.length + ' files saved');
+  });
+}
+
+/* ---------- file picking / reading ---------- */
+function pickFiles(accept, multiple){
+  return new Promise(function(resolve){
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    if (multiple) input.multiple = true;
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    var done = false;
+    input.addEventListener('change', function(){
+      done = true;
+      var files = Array.prototype.slice.call(input.files || []);
+      input.remove();
+      resolve(files);
+    });
+    window.addEventListener('focus', function onFocus(){
+      window.removeEventListener('focus', onFocus);
+      setTimeout(function(){
+        if (!done && !input.files.length) { input.remove(); resolve([]); }
+      }, 600);
+    });
+    input.click();
+  });
+}
+function readAsArrayBuffer(file){
+  if (file.arrayBuffer) return file.arrayBuffer();
+  return new Promise(function(resolve, reject){
+    var r = new FileReader();
+    r.onload = function(){ resolve(r.result); };
+    r.onerror = reject;
+    r.readAsArrayBuffer(file);
+  });
+}
+function readAsDataURL(file){
+  return new Promise(function(resolve, reject){
+    var r = new FileReader();
+    r.onload = function(){ resolve(r.result); };
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+function loadPdfDoc(buf){
+  return PDFLib.PDFDocument.load(cleanU8(buf));
+}
+function parsePages(str, count){
+  /* "1-3,5" -> sorted unique 0-based indexes. Empty string -> null. */
+  str = String(str || '').replace(/\s+/g, '');
+  if (!str) return null;
+  var seen = {}, out = [], parts = str.split(','), i, j;
+  for (i = 0; i < parts.length; i++) {
+    var m = parts[i].match(/^(\d+)-(\d+)$/);
+    if (m) {
+      var a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]);
+      for (j = a; j <= b; j++) if (j >= 1 && j <= count && !seen[j]) { seen[j] = 1; out.push(j - 1); }
+    } else if (/^\d+$/.test(parts[i])) {
+      var n = +parts[i];
+      if (n >= 1 && n <= count && !seen[n]) { seen[n] = 1; out.push(n - 1); }
+    }
+  }
+  out.sort(function(x, y){ return x - y; });
+  return out;
+}
+function allPageIndexes(count){
+  var out = [];
+  for (var i = 0; i < count; i++) out.push(i);
+  return out;
+}
+
+/* ---------- shared text layout (A4, paginated) ---------- */
+var A4 = { w: 595.28, h: 841.89 };
+function wrapLines(text, font, size, maxWidth){
+  var lines = [];
+  String(text || '').split('\n').forEach(function(para){
+    var words = para.split(/\s+/).filter(function(w){ return w.length; });
+    if (!words.length) { lines.push(''); return; }
+    var cur = '';
+    words.forEach(function(w){
+      var trial = cur ? cur + ' ' + w : w;
+      if (font.widthOfTextAtSize(trial, size) <= maxWidth) { cur = trial; return; }
+      if (cur) lines.push(cur);
+      while (font.widthOfTextAtSize(w, size) > maxWidth && w.length > 1) {
+        var cut = w.length - 1;
+        while (cut > 1 && font.widthOfTextAtSize(w.slice(0, cut), size) > maxWidth) cut--;
+        lines.push(w.slice(0, cut));
+        w = w.slice(cut);
+      }
+      cur = w;
+    });
+    if (cur) lines.push(cur);
+  });
+  return lines;
+}
+function textToPdfBytes(opts){
+  /* opts: {title, body, fontSize, bg (rgb|null), textColor (rgb), titleSize} */
+  return PDFLib.PDFDocument.create().then(function(doc){
+    return Promise.all([
+      doc.embedFont(PDFLib.StandardFonts.Helvetica),
+      doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+    ]).then(function(fonts){
+      var font = fonts[0], bold = fonts[1];
+      var size = opts.fontSize || 12;
+      var margin = 54, maxW = A4.w - margin * 2;
+      var lineH = size * 1.45;
+      var page = null, y = 0;
+      function newPage(){
+        page = doc.addPage([A4.w, A4.h]);
+        if (opts.bg) page.drawRectangle({ x: 0, y: 0, width: A4.w, height: A4.h, color: opts.bg });
+        y = A4.h - margin;
+      }
+      newPage();
+      if (opts.title) {
+        var tSize = opts.titleSize || 22;
+        wrapLines(safeText(opts.title), bold, tSize, maxW).forEach(function(line){
+          if (y - tSize < margin) newPage();
+          page.drawText(line, { x: margin, y: y - tSize, size: tSize, font: bold, color: opts.textColor });
+          y -= tSize * 1.35;
+        });
+        y -= 8;
+      }
+      wrapLines(safeText(opts.body || ''), font, size, maxW).forEach(function(line){
+        if (y - lineH < margin) newPage();
+        if (line) page.drawText(line, { x: margin, y: y - size, size: size, font: font, color: opts.textColor });
+        y -= lineH;
+      });
+      return doc.save();
+    });
+  });
+}
+function hexToRgb(hex){
+  var m = String(hex || '#ffffff').match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return PDFLib.rgb(1, 1, 1);
+  var n = parseInt(m[1], 16);
+  return PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+function luminance(hex){
+  var m = String(hex || '#ffffff').match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return 1;
+  var n = parseInt(m[1], 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+
+/* ---------- pdf.js helpers ---------- */
+function openPdfJs(bytes){
+  return pdfjsLib.getDocument({ data: cleanU8(bytes).slice() }).promise;
+}
+function renderPdfPage(pdf, pageNum, scale){
+  return pdf.getPage(pageNum).then(function(page){
+    var viewport = page.getViewport({ scale: scale });
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function(){
+      return { canvas: canvas, viewport: viewport, page: page };
+    });
+  });
+}
+function canvasToBytes(canvas, type, quality){
+  return new Promise(function(resolve, reject){
+    if (canvas.toBlob) {
+      canvas.toBlob(function(blob){
+        if (!blob) { reject(new Error('Could not create image')); return; }
+        blob.arrayBuffer().then(function(buf){ resolve(new Uint8Array(buf)); }, reject);
+      }, type || 'image/png', quality);
+    } else {
+      var bin = atob(canvas.toDataURL(type || 'image/png', quality).split(',')[1]);
+      var out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      resolve(out);
+    }
+  });
+}
+
+/* ---------- web page fetching + rendering (Web to PDF / Web to Image) ---------- */
+function fetchPageHtml(url){
+  if (isNative()) {
+    return window.Capacitor.nativePromise('CapacitorHttp', 'request', {
+      url: url, method: 'GET',
+      headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' },
+      connectTimeout: 20000, readTimeout: 20000
+    }).then(function(res){
+      if (res && typeof res.data === 'string' && res.data.length) return res.data;
+      throw new Error('Empty response');
+    });
+  }
+  return fetch(url).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  });
+}
+function renderWebPage(url){
+  /* Fetches the page and rasterises its readable content to a tall canvas.
+     Resolves {canvas} or rejects with a plain Error. */
+  return fetchPageHtml(url).then(function(html){
+    var parsed = new DOMParser().parseFromString(html, 'text/html');
+    var kill = parsed.querySelectorAll('script, style, noscript, iframe, object, embed, link, svg, img, video, audio, form, button, nav, header, footer');
+    for (var i = 0; i < kill.length; i++) kill[i].remove();
+    var title = parsed.title || url;
+    var bodyHtml = parsed.body ? parsed.body.innerHTML : '';
+    var docHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+      'body{font-family:Arial,sans-serif;font-size:17px;line-height:1.55;color:#191919;margin:26px;word-wrap:break-word;}' +
+      'h1{font-size:27px;} h2{font-size:23px;} h3{font-size:20px;} a{color:#1565c0;text-decoration:none;}' +
+      'table{border-collapse:collapse;} td,th{border:1px solid #bbb;padding:4px 7px;} pre{white-space:pre-wrap;}' +
+      '</style></head><body><h1>' + esc(title) + '</h1><div style="color:#666;font-size:13px;margin-bottom:14px;">' + esc(url) + '</div>' +
+      bodyHtml + '</body></html>';
+    var W = 900, H = 4200;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+      '<foreignObject width="' + W + '" height="' + H + '">' +
+      '<div xmlns="http://www.w3.org/1999/xhtml">' + docHtml + '</div></foreignObject></svg>';
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = W; canvas.height = H;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          /* Trim trailing blank rows */
+          var data = ctx.getImageData(0, 0, W, H).data;
+          var lastRow = 0, r, c, idx, blank;
+          for (r = H - 1; r >= 0; r--) {
+            blank = true;
+            for (c = 0; c < W; c += 6) {
+              idx = (r * W + c) * 4;
+              if (data[idx] < 245 || data[idx + 1] < 245 || data[idx + 2] < 245) { blank = false; break; }
+            }
+            if (!blank) { lastRow = r; break; }
+          }
+          var trimmed = document.createElement('canvas');
+          trimmed.width = W;
+          trimmed.height = Math.max(200, Math.min(H, lastRow + 30));
+          var tctx = trimmed.getContext('2d');
+          tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, trimmed.width, trimmed.height);
+          tctx.drawImage(canvas, 0, 0);
+          resolve({ canvas: trimmed, title: title });
+        } catch (e) { reject(new Error('This site blocked rendering.')); }
+      };
+      img.onerror = function(){ reject(new Error('This site could not be rendered.')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  });
+}
+</script>
+<script>
+/* ================= navigation, menu, registry ================= */
+var VIEWS = ['home', 'convert', 'files', 'invoice', 'tool'];
+var currentTab = 'home';
+function showView(name){
+  VIEWS.forEach(function(v){
+    $('view-' + v).className = 'view' + (v === name ? ' active' : '');
+  });
+  var btns = $('bottomBar').querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].className = btns[i].getAttribute('data-tab') === name ? 'active' : '';
+  }
+  window.scrollTo(0, 0);
+}
+function showTab(tab){
+  currentTab = tab;
+  showView(tab);
+}
+function openTool(id){
+  var tool = null;
+  TOOLS.forEach(function(t){ if (t.id === id) tool = t; });
+  if (!tool) return;
+  $('toolTitle').textContent = tool.name;
+  var body = $('toolBody');
+  body.innerHTML = '';
+  var card = document.createElement('div');
+  card.className = 'card';
+  body.appendChild(card);
+  showView('tool');
+  try { TOOL_UI[id](card); }
+  catch (e) { card.innerHTML = '<div class="warnbox">This tool could not be opened: ' + esc(e.message || e) + '</div>'; }
+}
+
+/* ---------- glyphs (white line icons on black tiles) ---------- */
+function glyph(inner){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+}
+var DOC = '<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/>';
+var GLYPHS = {
+  simple: glyph(DOC),
+  colored: glyph(DOC + '<circle cx="12" cy="14.5" r="3" fill="#fff" stroke="none"/>'),
+  create: glyph(DOC + '<path d="M12 10.5v6M9 13.5h6"/>'),
+  text: glyph('<path d="M5 5h14M5 10h14M5 15h9M5 20h12"/>'),
+  contact: glyph('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>'),
+  image: glyph(DOC + '<circle cx="10.2" cy="11" r="1.1"/><path d="M7.5 17.5l2.8-2.4 2.1 1.7 1.6-1.2 3 2.4"/>'),
+  pdf2img: glyph('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/>'),
+  web2pdf: glyph('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9z"/>'),
+  web2img: glyph('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M6.5 17l4-3.5 3 2.4 2.2-1.7L18.5 17"/>'),
+  compress: glyph('<path d="M4 4l5.5 5.5M20 4l-5.5 5.5M4 20l5.5-5.5M20 20l-5.5-5.5"/><path d="M4 4h4M4 4v4M20 4h-4M20 4v4M4 20h4M4 20v-4M20 20h-4M20 20v-4"/>'),
+  merge: glyph('<path d="M6 3v5a5 5 0 005 5h2a5 5 0 005-5V3"/><path d="M12 13v5"/><path d="M9 15.5l3 3 3-3"/>'),
+  split: glyph('<circle cx="6" cy="7" r="2.4"/><circle cx="6" cy="17" r="2.4"/><path d="M8.2 8.6L20 17M8.2 15.4L20 7"/>'),
+  insert: glyph(DOC + '<path d="M12 10.5v6M9 13.5h6"/>'),
+  del: glyph(DOC + '<path d="M9.5 11.5l5 5M14.5 11.5l-5 5"/>'),
+  extract: glyph(DOC + '<path d="M8.5 15.5H15"/><path d="M13 13l2.5 2.5L13 18"/>'),
+  reorder: glyph('<path d="M4 6h11M4 12h11M4 18h11"/><path d="M18.5 4v13"/><path d="M15.8 14l2.7 3 2.7-3"/>'),
+  rotate: glyph('<path d="M20 12a8 8 0 11-2.34-5.66"/><path d="M20.5 2.8v4.2h-4.2"/>'),
+  headerfooter: glyph(DOC + '<path d="M9.2 6h5.6M9.2 18.5h5.6"/>'),
+  pagenumber: glyph('<path d="M10 4L8.6 20M15.4 4L14 20M5 9.3h14.5M4.5 14.7H19"/>'),
+  watermark: glyph('<path d="M12 3c3.5 4.2 6 7.3 6 10a6 6 0 11-12 0c0-2.7 2.5-5.8 6-10z"/>'),
+  redact: glyph(DOC + '<rect x="8" y="10.5" width="9" height="4.6" fill="#fff" stroke="none"/>'),
+  flatten: glyph('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13.5l9 5 9-5"/>')
+};
+
+/* ---------- the 22 tools ---------- */
+var TOOLS = [
+  { id: 'simple',       name: 'Simple PDF',      cat: 'Create' },
+  { id: 'colored',      name: 'Colored PDF',     cat: 'Create' },
+  { id: 'create',       name: 'Create PDF',      cat: 'Create' },
+  { id: 'text',         name: 'Text to PDF',     cat: 'Create', conv: true },
+  { id: 'contact',      name: 'Contact to PDF',  cat: 'Create', conv: true },
+  { id: 'image',        name: 'Image to PDF',    cat: 'Create', conv: true },
+  { id: 'web2pdf',      name: 'Web to PDF',      cat: 'Convert', conv: true },
+  { id: 'pdf2img',      name: 'PDF to Image',    cat: 'Convert', conv: true },
+  { id: 'web2img',      name: 'Web to Image',    cat: 'Convert', conv: true },
+  { id: 'compress',     name: 'Compress PDF',    cat: 'Convert', conv: true },
+  { id: 'merge',        name: 'Merge PDF',       cat: 'Pages' },
+  { id: 'split',        name: 'Split PDF',       cat: 'Pages' },
+  { id: 'insert',       name: 'Insert PDF Page', cat: 'Pages' },
+  { id: 'del',          name: 'Delete Page',     cat: 'Pages' },
+  { id: 'extract',      name: 'Extract Page',    cat: 'Pages' },
+  { id: 'reorder',      name: 'Reorder Page',    cat: 'Pages' },
+  { id: 'rotate',       name: 'Rotate PDF',      cat: 'Pages' },
+  { id: 'headerfooter', name: 'Header & Footer', cat: 'Style' },
+  { id: 'pagenumber',   name: 'Add Page Number', cat: 'Style' },
+  { id: 'watermark',    name: 'Watermark',       cat: 'Style' },
+  { id: 'redact',       name: 'Redact PDF',      cat: 'Style' },
+  { id: 'flatten',      name: 'Flatten PDF',     cat: 'Style' }
+];
+var CATS = [
+  { key: 'Create', title: 'Create' },
+  { key: 'Convert', title: 'Convert' },
+  { key: 'Pages', title: 'Edit Pages' },
+  { key: 'Style', title: 'Style & Finish' }
+];
+function tileHtml(t){
+  return '<button class="tool-tile" type="button" data-tool="' + t.id + '">' +
+    '<span class="tile-ico">' + GLYPHS[t.id] + '</span>' +
+    '<span class="tile-name">' + esc(t.name) + '</span></button>';
+}
+function wireTiles(scope){
+  var tiles = scope.querySelectorAll('.tool-tile');
+  for (var i = 0; i < tiles.length; i++) {
+    tiles[i].addEventListener('click', function(){ openTool(this.getAttribute('data-tool')); });
+  }
+}
+function buildGrids(){
+  var home = '';
+  CATS.forEach(function(c){
+    var items = TOOLS.filter(function(t){ return t.cat === c.key; });
+    if (!items.length) return;
+    home += '<h2 class="sec-title">' + esc(c.title) + '</h2><div class="tool-grid">' + items.map(tileHtml).join('') + '</div>';
+  });
+  $('homeTools').innerHTML = home;
+  wireTiles($('homeTools'));
+  var conv = TOOLS.filter(function(t){ return t.conv; });
+  $('convertGrid').innerHTML = conv.map(tileHtml).join('');
+  wireTiles($('convertGrid'));
+}
+
+/* ---------- shared tool-shell helpers ---------- */
+function makePicker(parent, opts){
+  var state = { files: [] };
+  var box = document.createElement('div');
+  box.className = 'pickbox';
+  box.innerHTML = '<b>' + esc(opts.btnText || 'Choose file') + '</b><span class="picked">' + esc(opts.hint || 'No file chosen') + '</span>';
+  box.addEventListener('click', function(){
+    pickFiles(opts.accept, opts.multiple).then(function(files){
+      if (files.length) {
+        state.files = files;
+        box.querySelector('.picked').textContent = files.map(function(f){ return f.name; }).join(', ');
+        if (opts.onPick) opts.onPick(files);
+      }
+    });
+  });
+  parent.appendChild(box);
+  return state;
+}
+function addStatusResult(parent){
+  var st = document.createElement('div'); st.className = 'status';
+  var rs = document.createElement('div');
+  parent.appendChild(st); parent.appendChild(rs);
+  return { status: st, result: rs };
+}
+function addRunBtn(parent, label){
+  var b = document.createElement('button');
+  b.className = 'btn'; b.type = 'button'; b.textContent = label; b.style.marginTop = '14px';
+  parent.appendChild(b);
+  return b;
+}
+function addField(parent, label, inputHtml){
+  var l = document.createElement('label');
+  l.className = 'flabel'; l.textContent = label;
+  parent.appendChild(l);
+  var wrap = document.createElement('div');
+  wrap.innerHTML = inputHtml;
+  parent.appendChild(wrap);
+  return wrap.firstChild;
+}
+function loadFirstPdf(state){
+  if (!state.files.length) return Promise.reject(new Error('Please choose a PDF file first.'));
+  return readAsArrayBuffer(state.files[0]).then(function(buf){
+    return loadPdfDoc(buf).then(function(doc){ return { doc: doc, file: state.files[0], bytes: cleanU8(buf) }; });
+  });
+}
+function failMsg(status, e){
+  setBusy(false);
+  setStatus(status, (e && e.message) ? e.message : 'Something went wrong. Please try again.', false);
+}
+
+/* ---------- three-dot menu + More Apps ---------- */
+var MORE_APPS = [
+  { name: 'Muslim Path', url: 'https://github.com/Kholil-143/Muslim-Path/releases/latest' },
+  { name: 'Al Quran', url: 'https://github.com/Kholil-143/Al-Quran/releases/latest' },
+  { name: 'Protidiner Dua Hadis', url: 'https://github.com/Kholil-143/Protidiner-Dua-Hadis/releases/latest' },
+  { name: 'Kholil Link', url: 'https://github.com/Kholil-143/Kholil-Link/releases/latest' },
+  { name: 'My Website', url: 'https://khalilur.vercel.app/' }
+];
+function openMoreApps(){
+  var root = $('modalRoot');
+  var html = '<div class="modal-bg"><div class="modal-card"><h3>More Apps by Khalilur</h3>';
+  MORE_APPS.forEach(function(a){
+    html += '<a class="app-link" href="' + esc(a.url) + '" target="_blank" rel="noopener">' +
+      '<span class="file-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>' + esc(a.name) + '</a>';
+  });
+  html += '<div class="btnrow"><button class="btn secondary" type="button" id="modalClose">Close</button></div></div></div>';
+  root.innerHTML = html;
+  root.querySelector('.modal-bg').addEventListener('click', function(e){ if (e.target === this) root.innerHTML = ''; });
+  $('modalClose').addEventListener('click', function(){ root.innerHTML = ''; });
+}
+
+/* ---------- feedback: ONLY the email + phone lines, nothing else ---------- */
+function openFeedback(){
+  var root = $('modalRoot');
+  root.innerHTML = '<div class="modal-bg"><div class="modal-card" style="padding-top:10px; padding-bottom:14px;">' +
+    '<a class="app-link" href="mailto:mdkholil500a@gmail.com">&#9993;&nbsp; mdkholil500a@gmail.com</a>' +
+    '<a class="app-link" href="tel:+8801910664497">&#128222;&nbsp; +8801910664497</a>' +
+    '</div></div>';
+  root.querySelector('.modal-bg').addEventListener('click', function(e){ if (e.target === this) root.innerHTML = ''; });
+}
+
+/* ---------- invoice ---------- */
+function invAddItem(desc, qty, price){
+  var row = document.createElement('div');
+  row.className = 'dyn-row';
+  row.innerHTML = '<input type="text" placeholder="Item description" value="' + esc(desc || '') + '" style="flex:2;">' +
+    '<input type="number" placeholder="Qty" value="' + esc(qty == null ? 1 : qty) + '" min="0" style="flex:0 0 64px;">' +
+    '<input type="number" placeholder="Price" value="' + esc(price == null ? '' : price) + '" min="0" style="flex:0 0 92px;">' +
+    '<button class="mini-btn" type="button" aria-label="Remove item">&times;</button>';
+  row.querySelector('button').addEventListener('click', function(){ row.remove(); });
+  $('invItems').appendChild(row);
+}
+function money(n, cur){
+  var v = Math.round((Number(n) || 0) * 100) / 100;
+  return cur + ' ' + v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+function makeInvoice(){
+  var biz = $('invBiz').value.trim() || 'My Business';
+  var client = $('invClient').value.trim();
+  var rows = $('invItems').querySelectorAll('.dyn-row');
+  var items = [];
+  rows.forEach(function(r){
+    var inp = r.querySelectorAll('input');
+    var d = inp[0].value.trim();
+    var q = parseFloat(inp[1].value) || 0;
+    var p = parseFloat(inp[2].value) || 0;
+    if (d || q || p) items.push({ d: d || 'Item', q: q, p: p, amt: q * p });
+  });
+  if (!items.length) { setStatus($('invStatus'), 'Please add at least one item.', false); return; }
+  var cur = $('invCur').value.trim() || 'Tk';
+  var discount = parseFloat($('invDiscount').value) || 0;
+  var paid = parseFloat($('invPaid').value) || 0;
+  var subtotal = items.reduce(function(s, it){ return s + it.amt; }, 0);
+  var total = Math.max(0, subtotal - discount);
+  var due = Math.max(0, total - paid);
+  setBusy(true, 'Creating invoice...');
+  PDFLib.PDFDocument.create().then(function(doc){
+    return Promise.all([
+      doc.embedFont(PDFLib.StandardFonts.Helvetica),
+      doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+    ]).then(function(fonts){
+      var font = fonts[0], bold = fonts[1];
+      var ink = PDFLib.rgb(0.1, 0.1, 0.1), gray = PDFLib.rgb(0.42, 0.42, 0.42), red = PDFLib.rgb(0.78, 0.16, 0.16);
+      var page = doc.addPage([A4.w, A4.h]);
+      var M = 50, W = A4.w - M * 2, y = A4.h - 56;
+      page.drawText(safeText(biz), { x: M, y: y, size: 21, font: bold, color: red }); y -= 19;
+      if ($('invBizInfo').value.trim()) { page.drawText(safeText($('invBizInfo').value.trim()), { x: M, y: y, size: 10.5, font: font, color: gray }); y -= 16; }
+      page.drawText('INVOICE', { x: M, y: y - 8, size: 25, font: bold, color: ink });
+      var metaX = A4.w - M - 150;
+      page.drawText(safeText('Invoice No: ' + $('invNo').value), { x: metaX, y: y, size: 10.5, font: font, color: ink });
+      page.drawText(safeText('Date: ' + $('invDate').value), { x: metaX, y: y - 15, size: 10.5, font: font, color: ink });
+      y -= 48;
+      page.drawLine({ start: { x: M, y: y }, end: { x: A4.w - M, y: y }, thickness: 1.4, color: red }); y -= 24;
+      page.drawText('Bill To:', { x: M, y: y, size: 11, font: bold, color: gray }); y -= 16;
+      page.drawText(safeText(client || 'Customer'), { x: M, y: y, size: 13, font: bold, color: ink }); y -= 15;
+      if ($('invClientInfo').value.trim()) { page.drawText(safeText($('invClientInfo').value.trim()), { x: M, y: y, size: 10.5, font: font, color: gray }); y -= 15; }
+      y -= 12;
+      var cols = [M, M + W * 0.52, M + W * 0.68, M + W * 0.84];
+      page.drawRectangle({ x: M, y: y - 5, width: W, height: 21, color: PDFLib.rgb(0.09, 0.09, 0.09) });
+      var white = PDFLib.rgb(1, 1, 1);
+      page.drawText('Description', { x: cols[0] + 7, y: y, size: 10.5, font: bold, color: white });
+      page.drawText('Qty', { x: cols[1] + 4, y: y, size: 10.5, font: bold, color: white });
+      page.drawText('Price', { x: cols[2] + 4, y: y, size: 10.5, font: bold, color: white });
+      page.drawText('Amount', { x: cols[3] + 4, y: y, size: 10.5, font: bold, color: white });
+      y -= 24;
+      items.forEach(function(it){
+        if (y < 150) { page = doc.addPage([A4.w, A4.h]); y = A4.h - 56; }
+        var dLines = wrapLines(safeText(it.d), font, 11, W * 0.5);
+        dLines.forEach(function(line, li){
+          if (li === 0) {
+            page.drawText(String(it.q), { x: cols[1] + 4, y: y, size: 11, font: font, color: ink });
+            page.drawText(money(it.p, ''), { x: cols[2] + 4, y: y, size: 11, font: font, color: ink });
+            page.drawText(money(it.amt, ''), { x: cols[3] + 4, y: y, size: 11, font: font, color: ink });
+          }
+          page.drawText(line, { x: cols[0] + 7, y: y, size: 11, font: font, color: ink });
+          y -= 15;
+        });
+        y -= 5;
+        page.drawLine({ start: { x: M, y: y + 8 }, end: { x: A4.w - M, y: y + 8 }, thickness: 0.5, color: PDFLib.rgb(0.88, 0.88, 0.88) });
+      });
+      y -= 8;
+      var tx = M + W * 0.6;
+      function totalRow(label, val, isBold, color){
+        page.drawText(label, { x: tx, y: y, size: 11.5, font: isBold ? bold : font, color: color || ink });
+        var s = money(val, cur);
+        page.drawText(s, { x: A4.w - M - font.widthOfTextAtSize(s, 11.5) - 2, y: y, size: 11.5, font: isBold ? bold : font, color: color || ink });
+        y -= 18;
+      }
+      totalRow('Subtotal', subtotal, false);
+      if (discount) totalRow('Discount', -discount, false);
+      totalRow('Total', total, true, red);
+      if (paid) totalRow('Paid', paid, false);
+      if (due) totalRow('Due', due, true);
+      if ($('invNote').value.trim()) {
+        y -= 14;
+        wrapLines(safeText($('invNote').value.trim()), font, 10.5, W).forEach(function(line){
+          page.drawText(line, { x: M, y: y, size: 10.5, font: font, color: gray }); y -= 14;
+        });
+      }
+      return doc.save();
+    });
+  }).then(function(bytes){
+    setBusy(false);
+    setStatus($('invStatus'), 'Invoice created and saved.', true);
+    return deliverResult($('invResult'), { name: 'Invoice-' + $('invNo').value + '.pdf', bytes: bytes, mime: 'application/pdf' }, 'Invoice');
+  }).catch(function(e){ failMsg($('invStatus'), e); });
+}
+
+/* ---------- init ---------- */
+function init(){
+  buildGrids();
+  renderFileLists();
+  var barBtns = $('bottomBar').querySelectorAll('button');
+  for (var i = 0; i < barBtns.length; i++) {
+    barBtns[i].addEventListener('click', function(){ showTab(this.getAttribute('data-tab')); });
+  }
+  $('toolBack').addEventListener('click', function(){ showTab(currentTab); });
+  $('dotsBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    var m = $('menuPop');
+    m.style.display = m.style.display === 'none' ? 'block' : 'none';
+  });
+  document.addEventListener('click', function(e){
+    var m = $('menuPop');
+    if (m.style.display !== 'none' && !m.contains(e.target)) m.style.display = 'none';
+  });
+  $('moreAppsBtn').addEventListener('click', function(){
+    $('menuPop').style.display = 'none';
+    openMoreApps();
+  });
+  $('feedbackBtn').addEventListener('click', function(){
+    $('menuPop').style.display = 'none';
+    openFeedback();
+  });
+  $('clearHistoryBtn').addEventListener('click', function(){
+    saveStore([]);
+    renderFileLists();
+    toast('History cleared (saved files on the device are not deleted).');
+  });
+  var d = new Date();
+  var p = function(x){ return (x < 10 ? '0' : '') + x; };
+  $('invDate').value = p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+  $('invNo').value = 'INV-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  invAddItem('', 1, '');
+  $('invAddItem').addEventListener('click', function(){ invAddItem('', 1, ''); });
+  $('invMake').addEventListener('click', makeInvoice);
+  showTab('home');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+<script>
+/* ================= tool builders: Create + Convert ================= */
+var TOOL_UI = {};
+
+TOOL_UI.simple = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Write something and turn it into a clean, plain PDF — quick and simple.</p>';
+  var ta = addField(body, 'Your text', '<textarea placeholder="Type or paste your text here..." style="min-height:170px;"></textarea>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Create Simple PDF').addEventListener('click', function(){
+    var text = ta.value.trim();
+    if (!text) { setStatus(sr.status, 'Please write some text first.', false); return; }
+    setBusy(true, 'Creating PDF...');
+    textToPdfBytes({ body: text, fontSize: 12.5, textColor: PDFLib.rgb(0.1, 0.1, 0.1) }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Simple-PDF', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Simple PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.colored = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Create a PDF with a page background colour of your choice.</p>';
+  var l = document.createElement('label'); l.className = 'flabel'; l.textContent = 'Page background colour'; body.appendChild(l);
+  var colorInp = document.createElement('input'); colorInp.type = 'color'; colorInp.value = '#fff7cc'; body.appendChild(colorInp);
+  var tcol = addField(body, 'Text colour', '<select><option value="auto">Auto (readable)</option><option value="black">Black</option><option value="white">White</option></select>');
+  var ta = addField(body, 'Your text', '<textarea placeholder="Type or paste your text here..." style="min-height:150px;"></textarea>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Create Colored PDF').addEventListener('click', function(){
+    var text = ta.value.trim();
+    if (!text) { setStatus(sr.status, 'Please write some text first.', false); return; }
+    var tc;
+    if (tcol.value === 'white') tc = PDFLib.rgb(1, 1, 1);
+    else if (tcol.value === 'black') tc = PDFLib.rgb(0.08, 0.08, 0.08);
+    else tc = luminance(colorInp.value) > 0.55 ? PDFLib.rgb(0.08, 0.08, 0.08) : PDFLib.rgb(1, 1, 1);
+    setBusy(true, 'Creating PDF...');
+    textToPdfBytes({ body: text, fontSize: 12.5, bg: hexToRgb(colorInp.value), textColor: tc }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Colored-PDF', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Colored PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.create = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">The full create flow: a title plus body text, laid out over as many pages as needed.</p>';
+  var title = addField(body, 'Title', '<input type="text" placeholder="e.g. My Notes">');
+  var size = addField(body, 'Text size', '<select><option value="11">Small (11)</option><option value="12.5" selected>Normal (12.5)</option><option value="14">Large (14)</option><option value="16">Extra large (16)</option></select>');
+  var ta = addField(body, 'Body text', '<textarea placeholder="Write the full text here..." style="min-height:180px;"></textarea>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Create PDF').addEventListener('click', function(){
+    var text = ta.value.trim();
+    if (!text && !title.value.trim()) { setStatus(sr.status, 'Please write a title or some text first.', false); return; }
+    setBusy(true, 'Creating PDF...');
+    textToPdfBytes({ title: title.value.trim(), body: text, fontSize: parseFloat(size.value), textColor: PDFLib.rgb(0.1, 0.1, 0.1) }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Created-PDF', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Create PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.text = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Paste text, or load a .txt file, and turn it into a paginated PDF.</p>';
+  var ta = addField(body, 'Text', '<textarea placeholder="Paste your text here..." style="min-height:170px;"></textarea>');
+  var loadBtn = document.createElement('button');
+  loadBtn.className = 'btn secondary small'; loadBtn.type = 'button'; loadBtn.textContent = 'Load a .txt file'; loadBtn.style.marginTop = '9px';
+  body.appendChild(loadBtn);
+  loadBtn.addEventListener('click', function(){
+    pickFiles('.txt,text/plain', false).then(function(files){
+      if (!files.length) return;
+      files[0].text ? files[0].text().then(function(t){ ta.value = t; }) :
+        readAsArrayBuffer(files[0]).then(function(buf){ ta.value = new TextDecoder().decode(buf); });
+    });
+  });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Convert Text to PDF').addEventListener('click', function(){
+    var text = ta.value.replace(/\s+$/, '');
+    if (!text.trim()) { setStatus(sr.status, 'Please add some text first.', false); return; }
+    setBusy(true, 'Creating PDF...');
+    textToPdfBytes({ body: text, fontSize: 12, textColor: PDFLib.rgb(0.1, 0.1, 0.1) }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Text-PDF', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Text to PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.contact = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Type your contacts here (name + phone) and get a neat PDF contact list. Nothing is read from your phone — only what you type is used.</p>';
+  var rowsWrap = document.createElement('div');
+  body.appendChild(rowsWrap);
+  function addRow(name, phone){
+    var row = document.createElement('div');
+    row.className = 'dyn-row';
+    row.innerHTML = '<input type="text" placeholder="Name" value="' + esc(name || '') + '" style="flex:1.3;">' +
+      '<input type="text" placeholder="Phone number" value="' + esc(phone || '') + '">' +
+      '<button class="mini-btn" type="button" aria-label="Remove contact">&times;</button>';
+    row.querySelector('button').addEventListener('click', function(){ row.remove(); });
+    rowsWrap.appendChild(row);
+  }
+  addRow('', ''); addRow('', '');
+  var addBtn = document.createElement('button');
+  addBtn.className = 'btn dark small'; addBtn.type = 'button'; addBtn.textContent = '+ Add Contact';
+  body.appendChild(addBtn);
+  addBtn.addEventListener('click', function(){ addRow('', ''); });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Create Contact PDF').addEventListener('click', function(){
+    var lines = [], n = 0;
+    rowsWrap.querySelectorAll('.dyn-row').forEach(function(r){
+      var inp = r.querySelectorAll('input');
+      var name = inp[0].value.trim(), phone = inp[1].value.trim();
+      if (name || phone) { n++; lines.push(n + '.  ' + (name || 'No name') + (phone ? '  —  ' + phone : '')); }
+    });
+    if (!lines.length) { setStatus(sr.status, 'Please type at least one contact.', false); return; }
+    setBusy(true, 'Creating PDF...');
+    textToPdfBytes({ title: 'Contact List', body: lines.join('\n'), fontSize: 12.5, titleSize: 20, textColor: PDFLib.rgb(0.1, 0.1, 0.1) }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your contact PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Contacts', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Contact to PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+function imageFileToEmbed(doc, file){
+  return readAsArrayBuffer(file).then(function(buf){
+    var bytes = cleanU8(buf);
+    var type = (file.type || '').toLowerCase();
+    var name = (file.name || '').toLowerCase();
+    if (type === 'image/png' || name.slice(-4) === '.png') {
+      return doc.embedPng(bytes).then(function(img){ return { img: img, w: img.width, h: img.height }; });
+    }
+    if (type === 'image/jpeg' || type === 'image/jpg' || name.slice(-4) === '.jpg' || name.slice(-5) === '.jpeg') {
+      return doc.embedJpg(bytes).then(function(img){ return { img: img, w: img.width, h: img.height }; });
+    }
+    /* Other formats: decode and re-encode as JPEG */
+    return readAsDataURL(file).then(function(url){
+      return new Promise(function(resolve, reject){
+        var im = new Image();
+        im.onload = function(){
+          var c = document.createElement('canvas');
+          c.width = im.naturalWidth; c.height = im.naturalHeight;
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(im, 0, 0);
+          canvasToBytes(c, 'image/jpeg', 0.92).then(function(jpg){
+            doc.embedJpg(cleanU8(jpg)).then(function(img){ resolve({ img: img, w: img.width, h: img.height }); }, reject);
+          }, reject);
+        };
+        im.onerror = reject;
+        im.src = url;
+      });
+    });
+  });
+}
+TOOL_UI.image = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Pick one or more images. Each image becomes a page of the PDF, in the order you picked them.</p>';
+  var st = makePicker(body, { btnText: 'Choose images', hint: 'No image chosen', accept: 'image/*', multiple: true });
+  var mode = addField(body, 'Page size', '<select><option value="a4">Fit to A4 page</option><option value="orig">Original image size</option></select>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Create PDF from Images').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose at least one image.', false); return; }
+    setBusy(true, 'Building PDF...');
+    PDFLib.PDFDocument.create().then(function(doc){
+      var chain = Promise.resolve();
+      st.files.forEach(function(file){
+        chain = chain.then(function(){
+          return imageFileToEmbed(doc, file).then(function(e){
+            if (mode.value === 'orig') {
+              var scale = Math.min(1, 1000 / Math.max(e.w, e.h));
+              var pw = Math.max(60, e.w * scale), ph = Math.max(60, e.h * scale);
+              var p1 = doc.addPage([pw, ph]);
+              p1.drawImage(e.img, { x: 0, y: 0, width: pw, height: ph });
+            } else {
+              var p2 = doc.addPage([A4.w, A4.h]);
+              var margin = 36;
+              var s = Math.min((A4.w - margin * 2) / e.w, (A4.h - margin * 2) / e.h);
+              var w = e.w * s, h = e.h * s;
+              p2.drawImage(e.img, { x: (A4.w - w) / 2, y: (A4.h - h) / 2, width: w, height: h });
+            }
+          });
+        });
+      });
+      return chain.then(function(){ return doc.save(); });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Images-PDF', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Image to PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.web2pdf = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Save a web page as a PDF. This tool needs the internet. Some sites block saving — if that happens you will see a message.</p>';
+  var url = addField(body, 'Web page address (URL)', '<input type="url" placeholder="https://example.com">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Save Page as PDF').addEventListener('click', function(){
+    var u = url.value.trim();
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    if (u.length < 10) { setStatus(sr.status, 'Please enter a web page address.', false); return; }
+    setBusy(true, 'Loading page...');
+    renderWebPage(u).then(function(r){
+      setBusy(true, 'Building PDF...');
+      var canvas = r.canvas;
+      var sliceH = Math.floor(canvas.width * (A4.h / A4.w));
+      var docP = PDFLib.PDFDocument.create();
+      return docP.then(function(doc){
+        var chain = Promise.resolve();
+        for (var y0 = 0; y0 < canvas.height; y0 += sliceH) {
+          (function(yStart){
+            chain = chain.then(function(){
+              var h = Math.min(sliceH, canvas.height - yStart);
+              var part = document.createElement('canvas');
+              part.width = canvas.width; part.height = h;
+              var ctx = part.getContext('2d');
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, part.width, h);
+              ctx.drawImage(canvas, 0, yStart, canvas.width, h, 0, 0, canvas.width, h);
+              return canvasToBytes(part, 'image/jpeg', 0.88).then(function(jpg){
+                return doc.embedJpg(cleanU8(jpg)).then(function(img){
+                  var pageH = A4.h * (h / sliceH);
+                  var page = doc.addPage([A4.w, pageH]);
+                  page.drawImage(img, { x: 0, y: 0, width: A4.w, height: pageH });
+                });
+              });
+            });
+          })(y0);
+        }
+        return chain.then(function(){ return doc.save(); });
+      }).then(function(bytes){
+        setBusy(false);
+        setStatus(sr.status, 'Done! The page PDF has been saved to your device.', true);
+        var host = 'web';
+        try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (e) {}
+        return deliverResult(sr.result, { name: stampName(host + '-page', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Web to PDF');
+      });
+    }).catch(function(e){
+      setBusy(false);
+      setStatus(sr.status, 'Could not save this page. The site may block saving, or the connection failed. Please check the address and your internet, then try again.', false);
+    });
+  });
+};
+
+TOOL_UI.web2img = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Save a web page as a PNG image. This tool needs the internet. Some sites block saving — if that happens you will see a message.</p>';
+  var url = addField(body, 'Web page address (URL)', '<input type="url" placeholder="https://example.com">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Save Page as Image').addEventListener('click', function(){
+    var u = url.value.trim();
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    if (u.length < 10) { setStatus(sr.status, 'Please enter a web page address.', false); return; }
+    setBusy(true, 'Loading page...');
+    renderWebPage(u).then(function(r){
+      return canvasToBytes(r.canvas, 'image/png').then(function(bytes){
+        setBusy(false);
+        setStatus(sr.status, 'Done! The image has been saved to your device.', true);
+        var host = 'web';
+        try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (e) {}
+        return deliverResult(sr.result, { name: stampName(host + '-page', 'png'), bytes: bytes, mime: 'image/png' }, 'Web to Image');
+      });
+    }).catch(function(e){
+      setBusy(false);
+      setStatus(sr.status, 'Could not save this page as an image. The site may block saving, or the connection failed. Please check the address and your internet, then try again.', false);
+    });
+  });
+};
+
+TOOL_UI.pdf2img = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Turn every page of a PDF into an image. Each page image is saved to your device.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var fmt = addField(body, 'Image format', '<select><option value="png">PNG (best quality)</option><option value="jpg">JPG (smaller size)</option></select>');
+  var qual = addField(body, 'Quality', '<select><option value="1.5">Normal</option><option value="2" selected>High</option><option value="3">Very high</option></select>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Convert Pages to Images').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var file = st.files[0];
+    setBusy(true, 'Reading PDF...');
+    readAsArrayBuffer(file).then(function(buf){
+      return openPdfJs(cleanU8(buf)).then(function(pdf){
+        var total = pdf.numPages;
+        var items = [];
+        var chain = Promise.resolve();
+        var scale = parseFloat(qual.value);
+        for (var p = 1; p <= total; p++) {
+          (function(pageNum){
+            chain = chain.then(function(){
+              setBusy(true, 'Rendering page ' + pageNum + ' of ' + total + '...');
+              return renderPdfPage(pdf, pageNum, scale).then(function(r){
+                var isPng = fmt.value === 'png';
+                return canvasToBytes(r.canvas, isPng ? 'image/png' : 'image/jpeg', 0.92).then(function(bytes){
+                  items.push({
+                    name: baseName(file.name) + '-page-' + pageNum + (isPng ? '.png' : '.jpg'),
+                    bytes: bytes, mime: isPng ? 'image/png' : 'image/jpeg'
+                  });
+                });
+              });
+            });
+          })(p);
+        }
+        return chain.then(function(){ return items; });
+      });
+    }).then(function(items){
+      setBusy(false);
+      setStatus(sr.status, 'Done! ' + items.length + ' page image(s) saved to your device.', true);
+      return deliverResultList(sr.result, items, 'PDF to Image');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.compress = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Make a PDF smaller. The result shows the real before/after sizes — if a file cannot be made smaller, the smallest version is kept and you will be told.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var level = addField(body, 'Compression level', '<select><option value="recommended" selected>Recommended (best balance)</option><option value="light">Light (keeps quality, structure only)</option></select>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Compress PDF').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var file = st.files[0];
+    setBusy(true, 'Compressing...');
+    readAsArrayBuffer(file).then(function(buf){
+      var origBytes = cleanU8(buf);
+      var origSize = origBytes.length;
+      return loadPdfDoc(origBytes).then(function(doc){
+        return doc.save({ useObjectStreams: true }).then(function(lightBytes){
+          var best = lightBytes, how = 'structure optimisation';
+          if (level.value !== 'recommended') return { bytes: best, how: how };
+          /* Recommended: also try a re-rendered (image) version and keep the smaller one. */
+          return openPdfJs(origBytes).then(function(pdf){
+            return PDFLib.PDFDocument.create().then(function(out){
+              var chain = Promise.resolve();
+              for (var p = 1; p <= pdf.numPages; p++) {
+                (function(pageNum){
+                  chain = chain.then(function(){
+                    return renderPdfPage(pdf, pageNum, 1.5).then(function(r){
+                      return canvasToBytes(r.canvas, 'image/jpeg', 0.72).then(function(jpg){
+                        return out.embedJpg(cleanU8(jpg)).then(function(img){
+                          var srcPage = r.page;
+                          var vp = srcPage.getViewport({ scale: 1 });
+                          var page = out.addPage([vp.width, vp.height]);
+                          page.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+                        });
+                      });
+                    });
+                  });
+                })(p);
+              }
+              return chain.then(function(){ return out.save({ useObjectStreams: true }); }).then(function(rebuilt){
+                if (rebuilt.length < best.length) { best = rebuilt; how = 're-rendered pages'; }
+                return { bytes: best, how: how };
+              });
+            });
+          }).catch(function(){ return { bytes: best, how: how }; });
+        });
+      }).then(function(res){
+        setBusy(false);
+        var pct = Math.round((1 - res.bytes.length / origSize) * 100);
+        var msg = 'Original: ' + fmtSize(origSize) + ' → New: ' + fmtSize(res.bytes.length) +
+          (pct > 0 ? ' (' + pct + '% smaller, ' + res.how + ')' : ' (this file was already compact — smallest version kept)');
+        setStatus(sr.status, msg, true);
+        return deliverResult(sr.result, { name: baseName(file.name) + '-compressed.pdf', bytes: res.bytes, mime: 'application/pdf' }, 'Compress PDF');
+      });
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+</script>
+<script>
+/* ================= tool builders: Pages + Style ================= */
+TOOL_UI.merge = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Pick two or more PDFs. They will be joined into one PDF in the order you picked them.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF files', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: true });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Merge PDFs').addEventListener('click', function(){
+    if (st.files.length < 2) { setStatus(sr.status, 'Please choose at least two PDF files.', false); return; }
+    setBusy(true, 'Merging...');
+    PDFLib.PDFDocument.create().then(function(out){
+      var chain = Promise.resolve();
+      st.files.forEach(function(f){
+        chain = chain.then(function(){
+          return readAsArrayBuffer(f).then(function(buf){
+            return loadPdfDoc(buf).then(function(src){
+              return out.copyPages(src, allPageIndexes(src.getPageCount())).then(function(pages){
+                pages.forEach(function(p){ out.addPage(p); });
+              });
+            });
+          });
+        });
+      });
+      return chain.then(function(){ return out.save(); });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The merged PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: stampName('Merged', 'pdf'), bytes: bytes, mime: 'application/pdf' }, 'Merge PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.split = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Split a PDF into separate files — either every page on its own, or one chosen page range.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var mode = addField(body, 'Split mode', '<select><option value="each">Every page as its own PDF</option><option value="range">One page range as a single PDF</option></select>');
+  var range = addField(body, 'Page range (for range mode)', '<input type="text" placeholder="e.g. 1-3 or 2,4,6">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Split PDF').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var file = st.files[0];
+    setBusy(true, 'Splitting...');
+    readAsArrayBuffer(file).then(function(buf){
+      return loadPdfDoc(buf).then(function(src){
+        var count = src.getPageCount();
+        if (mode.value === 'range') {
+          var idx = parsePages(range.value, count);
+          if (!idx || !idx.length) throw new Error('Please enter a valid page range, like 1-3.');
+          return PDFLib.PDFDocument.create().then(function(out){
+            return out.copyPages(src, idx).then(function(pages){
+              pages.forEach(function(p){ out.addPage(p); });
+              return out.save().then(function(bytes){
+                return { list: [{ name: baseName(file.name) + '-pages.pdf', bytes: bytes, mime: 'application/pdf' }] };
+              });
+            });
+          });
+        }
+        var items = [];
+        var chain = Promise.resolve();
+        for (var i = 0; i < count; i++) {
+          (function(pageIdx){
+            chain = chain.then(function(){
+              return PDFLib.PDFDocument.create().then(function(out){
+                return out.copyPages(src, [pageIdx]).then(function(pages){
+                  out.addPage(pages[0]);
+                  return out.save().then(function(bytes){
+                    items.push({ name: baseName(file.name) + '-page-' + (pageIdx + 1) + '.pdf', bytes: bytes, mime: 'application/pdf' });
+                  });
+                });
+              });
+            });
+          })(i);
+        }
+        return chain.then(function(){ return { list: items }; });
+      });
+    }).then(function(res){
+      setBusy(false);
+      setStatus(sr.status, 'Done! ' + res.list.length + ' file(s) saved to your device.', true);
+      return deliverResultList(sr.result, res.list, 'Split PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.insert = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Insert a blank page, or all pages of another PDF, at any position in your PDF.</p>';
+  var st = makePicker(body, { btnText: 'Choose main PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var pos = addField(body, 'Insert before page number', '<input type="number" min="1" value="2">');
+  var srcSel = addField(body, 'What to insert', '<select><option value="blank">A blank page</option><option value="pdf">Pages from another PDF</option></select>');
+  var st2 = makePicker(body, { btnText: 'Choose the other PDF (if used)', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Insert Page').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose the main PDF file first.', false); return; }
+    if (srcSel.value === 'pdf' && !st2.files.length) { setStatus(sr.status, 'Please choose the other PDF to insert.', false); return; }
+    setBusy(true, 'Inserting...');
+    loadFirstPdf(st).then(function(main){
+      var count = main.doc.getPageCount();
+      var at = Math.max(1, Math.min(count + 1, parseInt(pos.value, 10) || 1)) - 1; /* 0-based insert index */
+      return PDFLib.PDFDocument.create().then(function(out){
+        function copyRange(from, to){
+          if (to < from) return Promise.resolve();
+          var idx = [];
+          for (var i = from; i <= to; i++) idx.push(i);
+          return out.copyPages(main.doc, idx).then(function(pages){ pages.forEach(function(p){ out.addPage(p); }); });
+        }
+        return copyRange(0, at - 1).then(function(){
+          if (srcSel.value === 'blank') {
+            var ref = main.doc.getPage(Math.min(at, count - 1));
+            var sz = ref.getSize();
+            out.addPage([sz.width, sz.height]);
+            return null;
+          }
+          return readAsArrayBuffer(st2.files[0]).then(function(buf){
+            return loadPdfDoc(buf).then(function(other){
+              return out.copyPages(other, allPageIndexes(other.getPageCount())).then(function(pages){
+                pages.forEach(function(p){ out.addPage(p); });
+              });
+            });
+          });
+        }).then(function(){ return copyRange(at, count - 1); }).then(function(){ return out.save(); });
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The new PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-inserted.pdf', bytes: bytes, mime: 'application/pdf' }, 'Insert PDF Page');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.del = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Remove pages from a PDF. Type the page numbers to delete, like 2 or 1,3-5.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var pagesInp = addField(body, 'Pages to delete', '<input type="text" placeholder="e.g. 2,4-6">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Delete Pages').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    setBusy(true, 'Working...');
+    loadFirstPdf(st).then(function(main){
+      var count = main.doc.getPageCount();
+      var toDel = parsePages(pagesInp.value, count);
+      if (!toDel || !toDel.length) throw new Error('Please type the page numbers to delete.');
+      var keep = allPageIndexes(count).filter(function(i){ return toDel.indexOf(i) < 0; });
+      if (!keep.length) throw new Error('You cannot delete every page of the PDF.');
+      return PDFLib.PDFDocument.create().then(function(out){
+        return out.copyPages(main.doc, keep).then(function(pages){
+          pages.forEach(function(p){ out.addPage(p); });
+          return out.save();
+        });
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The new PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-pages-deleted.pdf', bytes: bytes, mime: 'application/pdf' }, 'Delete Page');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.extract = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Pull chosen pages out of a PDF into a new PDF. Type page numbers like 1-3 or 2,5.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var pagesInp = addField(body, 'Pages to extract', '<input type="text" placeholder="e.g. 1-3 or 2,5">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Extract Pages').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    setBusy(true, 'Working...');
+    loadFirstPdf(st).then(function(main){
+      var idx = parsePages(pagesInp.value, main.doc.getPageCount());
+      if (!idx || !idx.length) throw new Error('Please type valid page numbers to extract.');
+      return PDFLib.PDFDocument.create().then(function(out){
+        return out.copyPages(main.doc, idx).then(function(pages){
+          pages.forEach(function(p){ out.addPage(p); });
+          return out.save();
+        });
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The extracted PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-extracted.pdf', bytes: bytes, mime: 'application/pdf' }, 'Extract Page');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.reorder = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Load a PDF, then move pages up or down into the order you want, and save.</p>';
+  var st = { files: [], doc: null, order: [] };
+  var pick = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false, onPick: function(files){
+    st.files = files;
+    setBusy(true, 'Reading PDF...');
+    loadFirstPdf(st).then(function(main){
+      st.doc = main.doc;
+      st.order = allPageIndexes(main.doc.getPageCount());
+      setBusy(false);
+      drawList();
+    }).catch(function(e){ failMsg(sr.status, e); });
+  }});
+  var listWrap = document.createElement('div');
+  listWrap.style.marginTop = '12px';
+  body.appendChild(listWrap);
+  var sr = addStatusResult(body);
+  function drawList(){
+    listWrap.innerHTML = '';
+    st.order.forEach(function(pageIdx, pos){
+      var row = document.createElement('div');
+      row.className = 'page-row';
+      row.innerHTML = '<span class="pname">Page ' + (pageIdx + 1) + '</span>' +
+        '<button class="mini-btn" type="button" aria-label="Move up">&#8593;</button>' +
+        '<button class="mini-btn" type="button" aria-label="Move down">&#8595;</button>';
+      var btns = row.querySelectorAll('button');
+      btns[0].disabled = pos === 0;
+      btns[1].disabled = pos === st.order.length - 1;
+      btns[0].addEventListener('click', function(){
+        var t = st.order[pos - 1]; st.order[pos - 1] = st.order[pos]; st.order[pos] = t; drawList();
+      });
+      btns[1].addEventListener('click', function(){
+        var t = st.order[pos + 1]; st.order[pos + 1] = st.order[pos]; st.order[pos] = t; drawList();
+      });
+      listWrap.appendChild(row);
+    });
+  }
+  addRunBtn(body, 'Save in This Order').addEventListener('click', function(){
+    if (!st.doc) { setStatus(sr.status, 'Please choose and load a PDF file first.', false); return; }
+    setBusy(true, 'Saving...');
+    PDFLib.PDFDocument.create().then(function(out){
+      return out.copyPages(st.doc, st.order).then(function(pages){
+        pages.forEach(function(p){ out.addPage(p); });
+        return out.save();
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The reordered PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-reordered.pdf', bytes: bytes, mime: 'application/pdf' }, 'Reorder Page');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.rotate = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Rotate pages of a PDF. Leave the pages box empty to rotate every page.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var pagesInp = addField(body, 'Pages (empty = all pages)', '<input type="text" placeholder="e.g. 1,3-4">');
+  var angle = addField(body, 'Rotate by', '<select><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Rotate Pages').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    setBusy(true, 'Rotating...');
+    loadFirstPdf(st).then(function(main){
+      var count = main.doc.getPageCount();
+      var idx = parsePages(pagesInp.value, count) || allPageIndexes(count);
+      var add = parseInt(angle.value, 10);
+      idx.forEach(function(i){
+        var page = main.doc.getPage(i);
+        var cur = page.getRotation().angle || 0;
+        page.setRotation(PDFLib.degrees((cur + add) % 360));
+      });
+      return main.doc.save();
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The rotated PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-rotated.pdf', bytes: bytes, mime: 'application/pdf' }, 'Rotate PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.headerfooter = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Add a line of text at the top (header) and/or bottom (footer) of every page.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var head = addField(body, 'Header text (optional)', '<input type="text" placeholder="e.g. My Company">');
+  var foot = addField(body, 'Footer text (optional)', '<input type="text" placeholder="e.g. Confidential">');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Add Header & Footer').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    if (!head.value.trim() && !foot.value.trim()) { setStatus(sr.status, 'Please type a header or a footer text.', false); return; }
+    setBusy(true, 'Working...');
+    loadFirstPdf(st).then(function(main){
+      return main.doc.embedFont(PDFLib.StandardFonts.Helvetica).then(function(font){
+        var gray = PDFLib.rgb(0.45, 0.45, 0.45), size = 9.5;
+        main.doc.getPages().forEach(function(page){
+          var w = page.getWidth(), h = page.getHeight();
+          if (head.value.trim()) {
+            var t = safeText(head.value.trim());
+            page.drawText(t, { x: (w - font.widthOfTextAtSize(t, size)) / 2, y: h - 26, size: size, font: font, color: gray });
+          }
+          if (foot.value.trim()) {
+            var t2 = safeText(foot.value.trim());
+            page.drawText(t2, { x: (w - font.widthOfTextAtSize(t2, size)) / 2, y: 18, size: size, font: font, color: gray });
+          }
+        });
+        return main.doc.save();
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The new PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-header-footer.pdf', bytes: bytes, mime: 'application/pdf' }, 'Header & Footer');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.pagenumber = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Stamp "Page X of Y" on every page of the PDF.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var posSel = addField(body, 'Position', '<select><option value="bc">Bottom centre</option><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tc">Top centre</option><option value="tr">Top right</option></select>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Add Page Numbers').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    setBusy(true, 'Working...');
+    loadFirstPdf(st).then(function(main){
+      return main.doc.embedFont(PDFLib.StandardFonts.Helvetica).then(function(font){
+        var pages = main.doc.getPages(), total = pages.length, size = 10;
+        var color = PDFLib.rgb(0.35, 0.35, 0.35);
+        pages.forEach(function(page, i){
+          var t = 'Page ' + (i + 1) + ' of ' + total;
+          var tw = font.widthOfTextAtSize(t, size);
+          var w = page.getWidth(), h = page.getHeight(), x, y;
+          var pos = posSel.value;
+          if (pos === 'br') { x = w - 40 - tw; y = 20; }
+          else if (pos === 'bl') { x = 40; y = 20; }
+          else if (pos === 'tc') { x = (w - tw) / 2; y = h - 26; }
+          else if (pos === 'tr') { x = w - 40 - tw; y = h - 26; }
+          else { x = (w - tw) / 2; y = 20; }
+          page.drawText(t, { x: x, y: y, size: size, font: font, color: color });
+        });
+        return main.doc.save();
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The numbered PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-numbered.pdf', bytes: bytes, mime: 'application/pdf' }, 'Add Page Number');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.watermark = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Stamp a see-through text (like CONFIDENTIAL or your name) across every page.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var txt = addField(body, 'Watermark text', '<input type="text" placeholder="e.g. CONFIDENTIAL">');
+  var op = addField(body, 'Darkness', '<input type="range" min="8" max="60" value="22">');
+  var rot = addField(body, 'Style', '<select><option value="45">Diagonal</option><option value="0">Straight (centre)</option></select>');
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Add Watermark').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    if (!txt.value.trim()) { setStatus(sr.status, 'Please type the watermark text.', false); return; }
+    setBusy(true, 'Working...');
+    loadFirstPdf(st).then(function(main){
+      return main.doc.embedFont(PDFLib.StandardFonts.HelveticaBold).then(function(font){
+        var t = safeText(txt.value.trim());
+        var opacity = (parseInt(op.value, 10) || 22) / 100;
+        var angle = parseInt(rot.value, 10);
+        main.doc.getPages().forEach(function(page){
+          var w = page.getWidth(), h = page.getHeight();
+          var size = Math.max(20, Math.min(64, (w * 0.72) / Math.max(1, t.length * 0.62)));
+          var tw = font.widthOfTextAtSize(t, size);
+          page.drawText(t, {
+            x: (w - tw) / 2, y: h / 2 - size / 3, size: size, font: font,
+            color: PDFLib.rgb(0.55, 0.55, 0.55), opacity: opacity, rotate: PDFLib.degrees(angle)
+          });
+        });
+        return main.doc.save();
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! The watermarked PDF has been saved to your device.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-watermarked.pdf', bytes: bytes, mime: 'application/pdf' }, 'Watermark');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.flatten = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Flattening bakes fillable form fields into the page, so the filled values can no longer be edited. If the PDF has no form fields, it is simply re-saved and you will be told.</p>';
+  var st = makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false });
+  var sr = addStatusResult(body);
+  addRunBtn(body, 'Flatten PDF').addEventListener('click', function(){
+    if (!st.files.length) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    setBusy(true, 'Working...');
+    var fieldCount = 0;
+    loadFirstPdf(st).then(function(main){
+      try {
+        var form = main.doc.getForm();
+        fieldCount = form.getFields().length;
+        if (fieldCount) form.flatten();
+      } catch (e) { fieldCount = 0; }
+      return main.doc.save();
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, fieldCount ?
+        'Done! ' + fieldCount + ' form field(s) were flattened and the PDF has been saved.' :
+        'This PDF has no form fields, so nothing needed flattening. The file was re-saved as a copy.', true);
+      return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-flattened.pdf', bytes: bytes, mime: 'application/pdf' }, 'Flatten PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+
+TOOL_UI.redact = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Hide sensitive text or numbers for good. Draw black boxes over the areas to hide, then apply. ' +
+    '<b>The boxed areas are burned into the page image — the hidden content is permanently removed, not just covered.</b></p>';
+  var S = { bytes: null, pdf: null, count: 0, cur: 1, rects: {}, scale: 1, img: null, fileName: 'file' };
+  makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false, onPick: function(files){
+    setBusy(true, 'Reading PDF...');
+    readAsArrayBuffer(files[0]).then(function(buf){
+      S.bytes = cleanU8(buf);
+      S.fileName = files[0].name;
+      S.rects = {}; S.cur = 1;
+      return openPdfJs(S.bytes);
+    }).then(function(pdf){
+      S.pdf = pdf; S.count = pdf.numPages;
+      setBusy(false);
+      nav.style.display = 'flex';
+      applyBtn.disabled = false;
+      drawPage();
+      setStatus(sr.status, 'PDF loaded: ' + S.count + ' page(s). Draw boxes on the page to hide areas.', true);
+    }).catch(function(e){ failMsg(sr.status, e); });
+  }});
+  var nav = document.createElement('div');
+  nav.style.display = 'none';
+  nav.style.alignItems = 'center';
+  nav.style.gap = '9px';
+  nav.style.marginTop = '12px';
+  nav.innerHTML = '<button class="btn small dark" type="button" id="rdPrev">Prev</button>' +
+    '<span id="rdPageInfo" style="flex:1; text-align:center; font-weight:700;"></span>' +
+    '<button class="btn small dark" type="button" id="rdNext">Next</button>';
+  body.appendChild(nav);
+  var canvas = document.createElement('canvas');
+  canvas.className = 'redact-canvas';
+  canvas.style.marginTop = '12px';
+  canvas.style.display = 'none';
+  body.appendChild(canvas);
+  var rowBtns = document.createElement('div');
+  rowBtns.className = 'btnrow';
+  rowBtns.innerHTML = '<button class="btn small secondary" type="button" id="rdUndo">Undo Box</button>' +
+    '<button class="btn small secondary" type="button" id="rdClear">Clear Page Boxes</button>';
+  body.appendChild(rowBtns);
+  var sr = addStatusResult(body);
+  var applyBtn = addRunBtn(body, 'Apply Redactions & Save PDF');
+  applyBtn.disabled = true;
+
+  function pageRects(){ return S.rects[S.cur] || (S.rects[S.cur] = []); }
+  function drawPage(){
+    if (!S.pdf) return;
+    setBusy(true, 'Loading page...');
+    renderPdfPage(S.pdf, S.cur, 2).then(function(r){
+      var maxW = Math.min(680, document.body.clientWidth - 40);
+      S.scale = maxW / r.canvas.width;
+      canvas.width = Math.floor(r.canvas.width * S.scale);
+      canvas.height = Math.floor(r.canvas.height * S.scale);
+      S.img = r.canvas;
+      canvas.style.display = 'block';
+      $('rdPageInfo').textContent = 'Page ' + S.cur + ' of ' + S.count;
+      setBusy(false);
+      paint();
+    }).catch(function(e){ failMsg(sr.status, e); });
+  }
+  function paint(){
+    if (!S.img) return;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(S.img, 0, 0, canvas.width, canvas.height);
+    pageRects().forEach(function(rc){
+      ctx.fillStyle = 'rgba(0,0,0,0.88)';
+      ctx.fillRect(rc.x * S.scale, rc.y * S.scale, rc.w * S.scale, rc.h * S.scale);
+      ctx.strokeStyle = '#c62828'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(rc.x * S.scale, rc.y * S.scale, rc.w * S.scale, rc.h * S.scale);
+    });
+    if (S.drawing) {
+      var d = S.drawing;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(d.x, d.y, d.w, d.h);
+      ctx.strokeStyle = '#c62828'; ctx.strokeRect(d.x, d.y, d.w, d.h);
+    }
+  }
+  function canvasPos(e){
+    var r = canvas.getBoundingClientRect();
+    var cx = (e.clientX - r.left) * (canvas.width / r.width);
+    var cy = (e.clientY - r.top) * (canvas.height / r.height);
+    return { x: Math.max(0, Math.min(canvas.width, cx)), y: Math.max(0, Math.min(canvas.height, cy)) };
+  }
+  canvas.addEventListener('pointerdown', function(e){
+    if (!S.img) return;
+    e.preventDefault();
+    var p = canvasPos(e);
+    S.start = p;
+    S.drawing = { x: p.x, y: p.y, w: 0, h: 0 };
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if (!S.drawing) return;
+    var p = canvasPos(e);
+    S.drawing = {
+      x: Math.min(S.start.x, p.x), y: Math.min(S.start.y, p.y),
+      w: Math.abs(p.x - S.start.x), h: Math.abs(p.y - S.start.y)
+    };
+    paint();
+  });
+  canvas.addEventListener('pointerup', function(){
+    if (!S.drawing) return;
+    var d = S.drawing;
+    S.drawing = null;
+    if (d.w > 6 && d.h > 6) {
+      /* store in rendered-image pixels at scale 2 (divide by S.scale) */
+      pageRects().push({ x: d.x / S.scale, y: d.y / S.scale, w: d.w / S.scale, h: d.h / S.scale });
+    }
+    paint();
+  });
+  body.querySelector('#rdPrev').addEventListener('click', function(){ if (S.cur > 1) { S.cur--; drawPage(); } });
+  body.querySelector('#rdNext').addEventListener('click', function(){ if (S.cur < S.count) { S.cur++; drawPage(); } });
+  body.querySelector('#rdUndo').addEventListener('click', function(){ pageRects().pop(); paint(); });
+  body.querySelector('#rdClear').addEventListener('click', function(){ S.rects[S.cur] = []; paint(); });
+  applyBtn.addEventListener('click', function(){
+    var total = 0;
+    Object.keys(S.rects).forEach(function(k){ total += S.rects[k].length; });
+    if (!total) { setStatus(sr.status, 'Draw at least one box on a page first.', false); return; }
+    setBusy(true, 'Applying redactions...');
+    loadPdfDoc(S.bytes).then(function(srcLib){
+      return PDFLib.PDFDocument.create().then(function(out){
+        var chain = Promise.resolve();
+        for (var p = 1; p <= S.count; p++) {
+          (function(pageNum){
+            chain = chain.then(function(){
+              var rects = S.rects[pageNum];
+              var srcPage = srcLib.getPage(pageNum - 1);
+              var size = srcPage.getSize();
+              if (!rects || !rects.length) {
+                return out.copyPages(srcLib, [pageNum - 1]).then(function(pages){ out.addPage(pages[0]); });
+              }
+              return renderPdfPage(S.pdf, pageNum, 2).then(function(r){
+                var ctx = r.canvas.getContext('2d');
+                ctx.fillStyle = '#000000';
+                rects.forEach(function(rc){ ctx.fillRect(rc.x, rc.y, rc.w, rc.h); });
+                return canvasToBytes(r.canvas, 'image/jpeg', 0.9).then(function(jpg){
+                  return out.embedJpg(cleanU8(jpg)).then(function(img){
+                    var page = out.addPage([size.width, size.height]);
+                    page.drawImage(img, { x: 0, y: 0, width: size.width, height: size.height });
+                  });
+                });
+              });
+            });
+          })(p);
+        }
+        return chain.then(function(){ return out.save(); });
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! ' + total + ' area(s) permanently hidden. The redacted PDF has been saved.', true);
+      return deliverResult(sr.result, { name: baseName(S.fileName) + '-redacted.pdf', bytes: bytes, mime: 'application/pdf' }, 'Redact PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+</script>
+</body>
+</html>
