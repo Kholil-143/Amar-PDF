@@ -71,10 +71,14 @@ jobs:
 
       - name: Rename APK to app name
         run: cp android/app/build/outputs/apk/release/app-release.apk ./Amar-PDF-v1.2.apk
+      - name: Copy fixed-name APK for latest download link
+        run: cp ./Amar-PDF-v1.2.apk ./Amar-PDF.apk
       - name: Create GitHub release (manual runs only)
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2
           name: Amar PDF v1.2
-          files: ./Amar-PDF-v1.2.apk
+          files: |
+            ./Amar-PDF-v1.2.apk
+            ./Amar-PDF.apk
