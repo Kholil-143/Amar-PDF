@@ -12,22 +12,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '21'
-
       - name: Restore web icons and Bengali fonts from base64
         run: |
           for f in assets/*.png.b64; do
@@ -37,7 +33,6 @@ jobs:
             base64 --decode "$f" > "${f%.b64}"
           done
           ls -la assets/ lib/
-
       - name: Prepare web folder for Capacitor
         run: |
           mkdir -p www
@@ -45,40 +40,29 @@ jobs:
           cp -r assets www/assets
           cp -r lib www/lib
           rm -f www/assets/*.b64 www/lib/*.b64
-
       - name: Install Capacitor and add Android platform
         run: |
           npm install
           npx cap add android
           npx cap sync android
-
       - name: Install icon, version and signing
-        run: |
-          bash setup/install.sh
-
+        run: bash setup/install.sh
       - name: Build release APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Amar-PDF-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-
       - name: Rename APK to app name
-        run: cp android/app/build/outputs/apk/release/app-release.apk ./Amar-PDF-v1.2.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk ./Amar-PDF-v1.4.apk
       - name: Copy fixed-name APK for latest download link
-        run: cp ./Amar-PDF-v1.2.apk ./Amar-PDF.apk
-      - name: Create GitHub release (manual runs only)
-        if: github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.2
-          name: Amar PDF v1.2
-          files: |
-            ./Amar-PDF-v1.2.apk
-            ./Amar-PDF.apk
+        run: cp ./Amar-PDF-v1.4.apk ./Amar-PDF.apk
+      - name: Create GitHub release
+        run: gh release create v1.4 Amar-PDF.apk --title "Amar PDF v1.4" --notes "Amar PDF v1.4" || gh release upload v1.4 Amar-PDF.apk --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
