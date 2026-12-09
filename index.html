@@ -158,6 +158,10 @@ nav.bottombar button.active{color:var(--red);}
 }
 canvas.redact-canvas{max-width:100%; border:1px solid var(--line); border-radius:10px; touch-action:none; background:#fff;}
 canvas.sig-pad{width:100%; height:180px; border:1.5px solid var(--line); border-radius:10px; touch-action:none; background:#fff; cursor:crosshair;}
+.ed-swatches{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+.ed-swatch{width:36px; height:36px; border-radius:10px; border:2px solid var(--line); cursor:pointer; padding:0; flex:0 0 auto;}
+.ed-swatch.sel{border-color:var(--red); box-shadow:0 0 0 2px rgba(198,40,40,.28);}
+.ed-colorrow{display:flex; gap:10px; align-items:center; margin-top:6px;}
 textarea.txt-view{min-height:220px; font-size:13.5px; line-height:1.55;}
 .modal-bg{
   position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:90; display:flex; align-items:flex-end; justify-content:center;
@@ -1115,10 +1119,11 @@ var GLYPHS = {
   sign: glyph('<path d="M3 16.5c2.8-5.8 4.8-6.2 4-1.2-.6 3.8-3.4 5.4.4 3.4 3-2.4 5.2-6.9 7.6-7.4"/><path d="M3 21h18"/>'),
   pdf2text: glyph('<path d="M5 4.5h14M5 9.5h14M5 14.5h8"/><path d="M16.8 20.8l2.6-6.3 2.6 6.3M17.6 18.4h3.6"/>'),
   grayscale: glyph('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="#fff" stroke="none"/>'),
-  crop: glyph('<path d="M7 2v15h15"/><path d="M2 7h15v15"/>')
+  crop: glyph('<path d="M7 2v15h15"/><path d="M2 7h15v15"/>'),
+  editpdf: glyph(DOC + '<path d="M9.2 15.2l-.5 2.5 2.5-.5 5.4-5.4a1.7 1.7 0 00-2.4-2.4z"/><path d="M15.2 8.6l2.2 2.2"/>')
 };
 
-/* ---------- the 26 tools ---------- */
+/* ---------- the 27 tools ---------- */
 var TOOLS = [
   { id: 'simple',       name: 'Simple PDF',      cat: 'Create' },
   { id: 'colored',      name: 'Colored PDF',     cat: 'Create' },
@@ -1140,6 +1145,7 @@ var TOOLS = [
   { id: 'reorder',      name: 'Reorder Page',    cat: 'Pages' },
   { id: 'rotate',       name: 'Rotate PDF',      cat: 'Pages' },
   { id: 'crop',         name: 'Crop PDF',        cat: 'Pages' },
+  { id: 'editpdf',      name: 'Edit PDF',        cat: 'Pages' },
   { id: 'headerfooter', name: 'Header & Footer', cat: 'Style' },
   { id: 'pagenumber',   name: 'Add Page Number', cat: 'Style' },
   { id: 'watermark',    name: 'Watermark',       cat: 'Style' },
@@ -2832,6 +2838,429 @@ TOOL_UI.sign = function(body){
       setBusy(false);
       setStatus(sr.status, 'Done! Your signature was added to page ' + res.pn + ' and the signed PDF has been saved.', true);
       return deliverResult(sr.result, { name: baseName(st.files[0].name) + '-signed.pdf', bytes: res.bytes, mime: 'application/pdf' }, 'Sign PDF');
+    }).catch(function(e){ failMsg(sr.status, e); });
+  });
+};
+TOOL_UI.editpdf = function(body){
+  body.innerHTML = '<p class="note" style="margin-top:0;">Add new text anywhere on a page, or cover old text and write over it. ' +
+    'Type your text, choose its size and colour, then tap the page to place it — drag any box to move it, tap a box to select it. ' +
+    '<b>Cover mode hides old text under a solid colour box — the old text is covered visually, not erased from the file.</b> ' +
+    'Cover the old text first, then switch back to Add Text and write the new text over the covered spot.</p>';
+  var S = {
+    bytes: null, pdf: null, count: 0, cur: 1,
+    items: {}, sel: null, history: [],
+    scale: 1, img: null, fileName: 'file',
+    mode: 'text', textColor: '#000000', coverColor: '#ffffff',
+    pageW: 0, pageH: 0, drag: null, coverStart: null, coverDraw: null
+  };
+  var PRESET_COLORS = ['#000000', '#ffffff', '#c62828', '#1565c0', '#2e7d32'];
+
+  makePicker(body, { btnText: 'Choose PDF file', hint: 'No file chosen', accept: 'application/pdf,.pdf', multiple: false, onPick: function(files){
+    setBusy(true, 'Reading PDF...');
+    readAsArrayBuffer(files[0]).then(function(buf){
+      S.bytes = cleanU8(buf);
+      S.fileName = files[0].name;
+      S.items = {}; S.history = []; S.cur = 1; S.sel = null;
+      return openPdfJs(S.bytes);
+    }).then(function(pdf){
+      S.pdf = pdf; S.count = pdf.numPages;
+      return ensureTextFonts();
+    }).then(function(){
+      setBusy(false);
+      editor.style.display = 'block';
+      saveBtn.disabled = false;
+      drawPage();
+      setStatus(sr.status, 'PDF loaded: ' + S.count + ' page(s). Type your text, then tap the page to place it.', true);
+    }).catch(function(e){ failMsg(sr.status, e); });
+  }});
+
+  var editor = document.createElement('div');
+  editor.style.display = 'none';
+  body.appendChild(editor);
+
+  var modeRow = document.createElement('div');
+  modeRow.className = 'btnrow';
+  var modeTextBtn = document.createElement('button');
+  modeTextBtn.className = 'btn small dark'; modeTextBtn.type = 'button'; modeTextBtn.textContent = 'Add Text';
+  var modeCoverBtn = document.createElement('button');
+  modeCoverBtn.className = 'btn small secondary'; modeCoverBtn.type = 'button'; modeCoverBtn.textContent = 'Cover Text';
+  modeRow.appendChild(modeTextBtn); modeRow.appendChild(modeCoverBtn);
+  editor.appendChild(modeRow);
+
+  function markSwatches(row, color){
+    var kids = row.querySelectorAll('.ed-swatch');
+    for (var i = 0; i < kids.length; i++) {
+      kids[i].className = 'ed-swatch' + (kids[i].getAttribute('data-color') === color ? ' sel' : '');
+    }
+  }
+  function swatchRow(current, onPickColor){
+    var row = document.createElement('div');
+    row.className = 'ed-swatches';
+    PRESET_COLORS.forEach(function(c){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ed-swatch' + (c === current ? ' sel' : '');
+      b.style.background = c;
+      b.setAttribute('data-color', c);
+      b.addEventListener('click', function(){ onPickColor(c); });
+      row.appendChild(b);
+    });
+    return row;
+  }
+
+  /* --- Add Text controls --- */
+  var textCtl = document.createElement('div');
+  editor.appendChild(textCtl);
+  var textIn = addField(textCtl, 'Text to add (any language)', '<textarea rows="2" placeholder="Type text here, then tap the page to place it"></textarea>');
+  var sizeLab = document.createElement('label');
+  sizeLab.className = 'flabel'; sizeLab.textContent = 'Text size';
+  textCtl.appendChild(sizeLab);
+  var sizeRow = document.createElement('div');
+  sizeRow.style.display = 'flex'; sizeRow.style.alignItems = 'center'; sizeRow.style.gap = '10px';
+  var sizeIn = document.createElement('input');
+  sizeIn.type = 'range'; sizeIn.min = '8'; sizeIn.max = '64'; sizeIn.step = '1'; sizeIn.value = '16';
+  sizeIn.style.flex = '1';
+  var sizeVal = document.createElement('span');
+  sizeVal.style.fontWeight = '700'; sizeVal.style.whiteSpace = 'nowrap'; sizeVal.textContent = '16 pt';
+  sizeRow.appendChild(sizeIn); sizeRow.appendChild(sizeVal);
+  textCtl.appendChild(sizeRow);
+  var textColorLab = document.createElement('label');
+  textColorLab.className = 'flabel'; textColorLab.textContent = 'Text colour';
+  textCtl.appendChild(textColorLab);
+  var textColorRow = document.createElement('div');
+  textColorRow.className = 'ed-colorrow';
+  var textSwatches = swatchRow(S.textColor, function(c){
+    S.textColor = c; textColorIn.value = c; markSwatches(textSwatches, c);
+    if (S.sel && S.sel.type === 'text') { S.sel.color = c; paint(); }
+  });
+  var textColorIn = document.createElement('input');
+  textColorIn.type = 'color'; textColorIn.value = S.textColor;
+  textColorRow.appendChild(textSwatches); textColorRow.appendChild(textColorIn);
+  textCtl.appendChild(textColorRow);
+
+  /* --- Cover controls --- */
+  var coverCtl = document.createElement('div');
+  coverCtl.style.display = 'none';
+  editor.appendChild(coverCtl);
+  var coverLab = document.createElement('label');
+  coverLab.className = 'flabel'; coverLab.textContent = 'Cover colour (the box that hides the old text)';
+  coverCtl.appendChild(coverLab);
+  var coverColorRow = document.createElement('div');
+  coverColorRow.className = 'ed-colorrow';
+  var coverSwatches = swatchRow(S.coverColor, function(c){
+    S.coverColor = c; coverColorIn.value = c; markSwatches(coverSwatches, c);
+    if (S.sel && S.sel.type === 'cover') { S.sel.color = c; paint(); }
+  });
+  var coverColorIn = document.createElement('input');
+  coverColorIn.type = 'color'; coverColorIn.value = S.coverColor;
+  coverColorRow.appendChild(coverSwatches); coverColorRow.appendChild(coverColorIn);
+  coverCtl.appendChild(coverColorRow);
+  var coverHint = document.createElement('p');
+  coverHint.className = 'note';
+  coverHint.textContent = 'Drag a box over the text you want to hide. The box is filled with the cover colour, so the old text disappears under it. Then switch to Add Text and write over it.';
+  coverCtl.appendChild(coverHint);
+
+  /* --- page navigation + canvas --- */
+  var nav = document.createElement('div');
+  nav.style.display = 'flex';
+  nav.style.alignItems = 'center';
+  nav.style.gap = '9px';
+  nav.style.marginTop = '12px';
+  nav.innerHTML = '<button class="btn small dark" type="button" id="edPrev">Prev</button>' +
+    '<span id="edPageInfo" style="flex:1; text-align:center; font-weight:700;"></span>' +
+    '<button class="btn small dark" type="button" id="edNext">Next</button>';
+  editor.appendChild(nav);
+  var canvas = document.createElement('canvas');
+  canvas.className = 'redact-canvas';
+  canvas.style.marginTop = '12px';
+  canvas.style.display = 'none';
+  editor.appendChild(canvas);
+  var rowBtns = document.createElement('div');
+  rowBtns.className = 'btnrow';
+  rowBtns.innerHTML = '<button class="btn small secondary" type="button" id="edUndo">Undo</button>' +
+    '<button class="btn small secondary" type="button" id="edDelete">Delete Selected</button>' +
+    '<button class="btn small secondary" type="button" id="edClear">Clear Page</button>';
+  editor.appendChild(rowBtns);
+
+  var sr = addStatusResult(body);
+  var saveBtn = addRunBtn(body, 'Save Edited PDF');
+  saveBtn.disabled = true;
+
+  function setMode(m){
+    S.mode = m;
+    modeTextBtn.className = 'btn small' + (m === 'text' ? ' dark' : ' secondary');
+    modeCoverBtn.className = 'btn small' + (m === 'cover' ? ' dark' : ' secondary');
+    textCtl.style.display = m === 'text' ? 'block' : 'none';
+    coverCtl.style.display = m === 'cover' ? 'block' : 'none';
+    if (S.pdf) {
+      setStatus(sr.status, m === 'text'
+        ? 'Add Text mode: type your text, then tap the page to place it. Drag any box to move it.'
+        : 'Cover mode: drag a box over the text you want to hide.', true);
+    }
+  }
+  modeTextBtn.addEventListener('click', function(){ setMode('text'); });
+  modeCoverBtn.addEventListener('click', function(){ setMode('cover'); });
+
+  textIn.addEventListener('input', function(){
+    if (S.sel && S.sel.type === 'text') { S.sel.text = textIn.value; paint(); }
+  });
+  sizeIn.addEventListener('input', function(){
+    sizeVal.textContent = sizeIn.value + ' pt';
+    if (S.sel && S.sel.type === 'text') { S.sel.size = parseInt(sizeIn.value, 10) || 16; paint(); }
+  });
+  textColorIn.addEventListener('input', function(){
+    S.textColor = textColorIn.value; markSwatches(textSwatches, S.textColor);
+    if (S.sel && S.sel.type === 'text') { S.sel.color = S.textColor; paint(); }
+  });
+  coverColorIn.addEventListener('input', function(){
+    S.coverColor = coverColorIn.value; markSwatches(coverSwatches, S.coverColor);
+    if (S.sel && S.sel.type === 'cover') { S.sel.color = S.coverColor; paint(); }
+  });
+
+  function syncFromSelection(){
+    if (S.sel && S.sel.type === 'text') {
+      textIn.value = S.sel.text;
+      sizeIn.value = S.sel.size;
+      sizeVal.textContent = S.sel.size + ' pt';
+      S.textColor = S.sel.color; textColorIn.value = S.sel.color; markSwatches(textSwatches, S.sel.color);
+    } else if (S.sel && S.sel.type === 'cover') {
+      S.coverColor = S.sel.color; coverColorIn.value = S.sel.color; markSwatches(coverSwatches, S.sel.color);
+    }
+  }
+
+  function pageItems(){ return S.items[S.cur] || (S.items[S.cur] = []); }
+  function ptScale(){ return S.pageW ? canvas.width / S.pageW : 1; }
+  function lineH(size){ return size * 1.35; }
+  function itemBox(it){
+    if (it.type === 'cover') return { x: it.x, y: it.y, w: it.w, h: it.h };
+    var lines = String(it.text).split('\n');
+    var w = 0;
+    lines.forEach(function(ln){ w = Math.max(w, uniWidth(ln, it.size, false)); });
+    return { x: it.x, y: it.y, w: Math.max(w, 8), h: lines.length * lineH(it.size) };
+  }
+  function hitItem(pt){
+    var arr = pageItems();
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var b = itemBox(arr[i]);
+      if (pt.x >= b.x - 2 && pt.x <= b.x + b.w + 2 && pt.y >= b.y - 2 && pt.y <= b.y + b.h + 2) return arr[i];
+    }
+    return null;
+  }
+
+  function drawPage(){
+    if (!S.pdf) return;
+    setBusy(true, 'Loading page...');
+    S.sel = null; S.drag = null; S.coverDraw = null;
+    renderPdfPage(S.pdf, S.cur, 2).then(function(r){
+      var vp = r.page.getViewport({ scale: 1 });
+      S.pageW = vp.width; S.pageH = vp.height;
+      var maxW = Math.min(680, document.body.clientWidth - 40);
+      S.scale = maxW / r.canvas.width;
+      canvas.width = Math.floor(r.canvas.width * S.scale);
+      canvas.height = Math.floor(r.canvas.height * S.scale);
+      S.img = r.canvas;
+      canvas.style.display = 'block';
+      body.querySelector('#edPageInfo').textContent = 'Page ' + S.cur + ' of ' + S.count;
+      setBusy(false);
+      paint();
+    }).catch(function(e){ failMsg(sr.status, e); });
+  }
+  function paint(){
+    if (!S.img) return;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(S.img, 0, 0, canvas.width, canvas.height);
+    var k = ptScale();
+    pageItems().forEach(function(it){
+      if (it.type === 'cover') {
+        ctx.fillStyle = it.color;
+        ctx.fillRect(it.x * k, it.y * k, it.w * k, it.h * k);
+      } else {
+        ctx.font = (it.size * k) + 'px ' + UNI_FONT_STACK;
+        ctx.fillStyle = it.color;
+        ctx.textBaseline = 'alphabetic';
+        var lines = String(it.text).split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], it.x * k, (it.y + it.size + i * lineH(it.size)) * k);
+        }
+      }
+      if (it === S.sel) {
+        var b = itemBox(it);
+        ctx.strokeStyle = '#c62828'; ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(b.x * k - 3, b.y * k - 3, b.w * k + 6, b.h * k + 6);
+        ctx.setLineDash([]);
+      }
+    });
+    if (S.coverDraw) {
+      var d = S.coverDraw;
+      ctx.fillStyle = S.coverColor;
+      ctx.globalAlpha = 0.55;
+      ctx.fillRect(d.x, d.y, d.w, d.h);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#c62828'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(d.x, d.y, d.w, d.h);
+    }
+  }
+  function canvasPos(e){
+    var r = canvas.getBoundingClientRect();
+    var cx = (e.clientX - r.left) * (canvas.width / r.width);
+    var cy = (e.clientY - r.top) * (canvas.height / r.height);
+    return { x: Math.max(0, Math.min(canvas.width, cx)), y: Math.max(0, Math.min(canvas.height, cy)) };
+  }
+
+  canvas.addEventListener('pointerdown', function(e){
+    if (!S.img) return;
+    e.preventDefault();
+    var p = canvasPos(e);
+    var k = ptScale();
+    var pt = { x: p.x / k, y: p.y / k };
+    var hit = hitItem(pt);
+    if (hit) {
+      S.sel = hit;
+      syncFromSelection();
+      S.drag = { item: hit, dx: pt.x - hit.x, dy: pt.y - hit.y, from: { x: hit.x, y: hit.y }, moved: false };
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      paint();
+      return;
+    }
+    S.sel = null;
+    if (S.mode === 'cover') {
+      S.coverStart = p;
+      S.coverDraw = { x: p.x, y: p.y, w: 0, h: 0 };
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+    } else {
+      var t = textIn.value.replace(/\s+$/, '');
+      if (!t.trim()) { setStatus(sr.status, 'Type the text above first, then tap the page to place it.', false); paint(); return; }
+      var size = parseInt(sizeIn.value, 10) || 16;
+      var it = { type: 'text', x: Math.max(0, pt.x - 2), y: Math.max(0, pt.y - size), text: t, size: size, color: S.textColor };
+      pageItems().push(it);
+      S.history.push({ kind: 'add', page: S.cur, item: it });
+      S.sel = it;
+      S.drag = { item: it, dx: pt.x - it.x, dy: pt.y - it.y, from: { x: it.x, y: it.y }, moved: false };
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      paint();
+    }
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if (!S.img) return;
+    var p = canvasPos(e);
+    var k = ptScale();
+    if (S.coverDraw) {
+      S.coverDraw = {
+        x: Math.min(S.coverStart.x, p.x), y: Math.min(S.coverStart.y, p.y),
+        w: Math.abs(p.x - S.coverStart.x), h: Math.abs(p.y - S.coverStart.y)
+      };
+      paint();
+      return;
+    }
+    if (S.drag) {
+      var it = S.drag.item;
+      var b = itemBox(it);
+      var nx = p.x / k - S.drag.dx, ny = p.y / k - S.drag.dy;
+      nx = Math.max(0, Math.min(Math.max(0, S.pageW - Math.min(b.w, S.pageW)), nx));
+      ny = Math.max(0, Math.min(Math.max(0, S.pageH - Math.min(b.h, S.pageH)), ny));
+      if (Math.abs(nx - it.x) > 0.1 || Math.abs(ny - it.y) > 0.1) S.drag.moved = true;
+      it.x = nx; it.y = ny;
+      paint();
+    }
+  });
+  canvas.addEventListener('pointerup', function(){
+    if (S.coverDraw) {
+      var d = S.coverDraw; S.coverDraw = null;
+      var k = ptScale();
+      var rc = { x: d.x / k, y: d.y / k, w: d.w / k, h: d.h / k };
+      if (rc.w > 4 && rc.h > 4) {
+        var it = { type: 'cover', x: rc.x, y: rc.y, w: rc.w, h: rc.h, color: S.coverColor };
+        pageItems().push(it);
+        S.history.push({ kind: 'add', page: S.cur, item: it });
+        S.sel = it;
+      }
+      paint();
+      return;
+    }
+    if (S.drag) {
+      if (S.drag.moved) S.history.push({ kind: 'move', page: S.cur, item: S.drag.item, from: S.drag.from });
+      S.drag = null;
+    }
+  });
+  canvas.addEventListener('pointercancel', function(){
+    S.drag = null; S.coverDraw = null;
+    paint();
+  });
+
+  body.querySelector('#edPrev').addEventListener('click', function(){ if (S.cur > 1) { S.cur--; drawPage(); } });
+  body.querySelector('#edNext').addEventListener('click', function(){ if (S.cur < S.count) { S.cur++; drawPage(); } });
+  body.querySelector('#edUndo').addEventListener('click', function(){
+    var h = S.history.pop();
+    if (!h) { setStatus(sr.status, 'Nothing to undo.', false); return; }
+    var arr = S.items[h.page] || [];
+    if (h.kind === 'add') {
+      var i = arr.indexOf(h.item);
+      if (i >= 0) arr.splice(i, 1);
+      if (S.sel === h.item) S.sel = null;
+    } else if (h.kind === 'move') {
+      h.item.x = h.from.x; h.item.y = h.from.y;
+    } else if (h.kind === 'del') {
+      arr.splice(Math.min(h.index, arr.length), 0, h.item);
+    } else if (h.kind === 'clear') {
+      S.items[h.page] = h.items;
+      S.sel = null;
+    }
+    if (h.page === S.cur) paint();
+  });
+  body.querySelector('#edDelete').addEventListener('click', function(){
+    if (!S.sel) { setStatus(sr.status, 'Tap a text or cover box on the page to select it first.', false); return; }
+    var arr = pageItems();
+    var i = arr.indexOf(S.sel);
+    if (i >= 0) { arr.splice(i, 1); S.history.push({ kind: 'del', page: S.cur, item: S.sel, index: i }); }
+    S.sel = null;
+    paint();
+  });
+  body.querySelector('#edClear').addEventListener('click', function(){
+    var arr = pageItems();
+    if (!arr.length) return;
+    S.history.push({ kind: 'clear', page: S.cur, items: arr.slice() });
+    S.items[S.cur] = [];
+    S.sel = null;
+    paint();
+  });
+
+  saveBtn.addEventListener('click', function(){
+    if (!S.bytes) { setStatus(sr.status, 'Please choose a PDF file first.', false); return; }
+    var total = 0;
+    Object.keys(S.items).forEach(function(k2){ total += S.items[k2].length; });
+    if (!total) { setStatus(sr.status, 'Add some text or a cover box first.', false); return; }
+    setBusy(true, 'Building edited PDF...');
+    ensureTextFonts().then(function(){ return loadPdfDoc(S.bytes); }).then(function(doc){
+      return Promise.all([
+        doc.embedFont(PDFLib.StandardFonts.Helvetica),
+        doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+      ]).then(function(fonts){
+        var pen = makeTextPen(doc, fonts[0], fonts[1]);
+        Object.keys(S.items).forEach(function(k2){
+          var page = doc.getPage(+k2 - 1);
+          var ph = page.getHeight();
+          var arr = S.items[k2];
+          /* Covers first, so new text is drawn on top of them. */
+          arr.forEach(function(it){
+            if (it.type !== 'cover') return;
+            page.drawRectangle({ x: it.x, y: ph - it.y - it.h, width: it.w, height: it.h, color: hexToRgb(it.color) });
+          });
+          arr.forEach(function(it){
+            if (it.type !== 'text') return;
+            var col = hexToRgb(it.color);
+            String(it.text).split('\n').forEach(function(line, i){
+              if (!line) return;
+              pen.queue(page, line, { x: it.x, y: ph - (it.y + it.size + i * lineH(it.size)), size: it.size, bold: false, color: col });
+            });
+          });
+        });
+        return pen.flush().then(function(){ return doc.save(); });
+      });
+    }).then(function(bytes){
+      setBusy(false);
+      setStatus(sr.status, 'Done! Your edited PDF has been saved.', true);
+      return deliverResult(sr.result, { name: baseName(S.fileName) + '-edited.pdf', bytes: bytes, mime: 'application/pdf' }, 'Edit PDF');
     }).catch(function(e){ failMsg(sr.status, e); });
   });
 };
