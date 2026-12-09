@@ -63,6 +63,6 @@ jobs:
       - name: Copy fixed-name APK for latest download link
         run: cp ./Amar-PDF-v1.5.apk ./Amar-PDF.apk
       - name: Create GitHub release
-        run: gh release create v1.5 Amar-PDF.apk --title "Amar PDF v1.5" --notes "Amar PDF v1.5" || gh release upload v1.5 Amar-PDF.apk --clobber
+        run: gh release create v1.6 Amar-PDF.apk --title "Amar PDF v1.6" --notes "Amar PDF v1.6" || gh release upload v1.6 Amar-PDF.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
